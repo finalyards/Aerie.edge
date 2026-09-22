@@ -1,0 +1,72 @@
+[package]
+name = "den_edge"
+version = "0.0.0"
+edition = "2024"
+rust-version = "1.94"
+publish = false
+
+# 👉 Please reflect any changes also in '{project}/_mc/main/idf_component.yml'
+#
+# ESP Registry > espressif/w5500:
+#   -> https://components.espressif.com/components/espressif/w5500/versions/2.0.0/readme
+#
+#   - Changelog:
+#       -> https://components.espressif.com/components/espressif/w5500/versions/2.0.0/changelog?language=en
+#
+[[package.metadata.esp-idf-sys.extra_components]]
+#remote_component = { name = "espressif/w5500", version = "2.0.0" }
+    # seems to be broken with: ESP-IDF 6.0.3, esp-idf-hal 0.47.0, esp-idf-svc 0.53.0
+remote_component = { name = "espressif/w5500", version = "1.0.1" }
+
+# Inform 'espflash'
+#
+# We are anyways pointing the flashing command ('espflash') directly at the partition table, so keeping this hidden,
+# to avoid confusion. 3-May-26
+#
+# tbd. LIKELY THERE HAS BEEN a reason it was uncommented. In any way, the filename is not only here but in
+#       '.cargo/config.toml' as well. tbd. do things work with this hidden?  Update the comments..
+#|[package.metadata.espflash]
+#|partition_table = "partitions.csv"
+
+[dependencies]
+esp-idf-hal = { version = "0.47.0", default-features = false }
+esp-idf-svc = { version = "0.53.0", default-features = true, features = ["embassy-time-driver", "native", "critical-section"] }
+
+embassy-executor = { version = "0.10", features = ["executor-thread", "platform-std"] }
+embassy-sync    = { version = "0.8.0" }
+embassy-time    = { version = "0.5.1", features = ["log"] }
+    # no need for feature "generic-queue-8" when both 'embassy-time' and 'embassy-executor' are being used.
+    #   source: comment in esp-idf-template generated bare-bones Cargo.toml -- better reference welcome! #help
+
+log = { version = "0.4" }
+
+[dev-dependencies]
+
+
+[build-dependencies]
+anyhow          = { version = "1.0.99", default-features = false }
+embuild         = { version = "0.33", features = ["espidf"] }
+itertools       = "0.15"
+serde           = { version = "1.0", features = ["derive"] }
+toml            = "1.1"
+
+[features]
+default = ["esp32c6-m1", "platypus_pp_w5500"]
+# Devkits
+esp32c6-m1 = []
+# Ethernet adapters
+platypus_pp_w5500 = []
+
+[profile.release]
+debug = true
+strip = false
+opt-level = "s"
+
+[[bin]]
+name = "den_edge"
+required-features = []
+
+[patch.crates-io]
+esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }
+esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }
+esp-idf-sys = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }

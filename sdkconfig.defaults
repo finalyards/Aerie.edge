@@ -1,0 +1,50 @@
+#
+# sdkconfig.defaults
+#
+# For an application that uses:
+#   - ezb_node (esp-zigbee-lib)
+#   - W5500 Ethernet over SPI
+#
+# WARN! If you misspell a config (or use one you only dream existed), ESP-IDF build chain will **warn**, but not stop
+#     the build! Keep an eye on the build output!!
+#
+#     // Understandable in the way that the configs are intended to be worked on using 'menuconfig', not manual edits.
+
+# Rust needs more main task stack size compared to C
+#   - C 'esp_zigbee_sdk' examples use 4096
+CONFIG_ESP_MAIN_TASK_STACK_SIZE=20000
+
+# Recommended by 'esp-idf-svc', at least if (as we do) 'embassy-time-driver' is being used.
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
+CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=8192
+CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
+
+# 1 ms granularity for (FreeRTOS) thread sleeps (10 ms by default).
+# This is likely vital, for having 'esp-zigbee-lib' respond in a timely manner.
+CONFIG_FREERTOS_HZ=1000
+
+# ”can save about 39 KB for firmware size and 2 KB RAM when the system is powered up and 7 KB RAM when the TCP/IP stack is running”
+CONFIG_LWIP_IPV6=n
+
+CONFIG_LWIP_CHECK_THREAD_SAFETY=y
+
+# #ignore
+# Perhaps more debug/crash information, from C side. (not really, revisit one day)
+#
+# If enabled, prints:
+#   <<
+#       Backtrace: 0x00000000:0x40814430
+#       Backtrace ended abruptly: cannot find DWARF information for instruction at address 0x00000000
+#   <<
+#CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
+
+# TEMPORARY FIX.
+#   With ESP-IDF 6.0.3, 'esp-idf-svc' ('main' as of 23-Sep-26), 'espressif/w5500' 1.0.1:
+#   <<
+#       error[E0599]: no variant, associated function, or constant named `Ppp` found for enum `netif::NetifStack` in the current scope
+#       --> /home/lima/.cargo/git/checkouts/esp-idf-f2860d750355a70d/2c33f36/esp-idf-svc/src/netif.rs:428:63
+#   <<
+#
+#   Adding these helps us through (forces PPP enabled, so 'esp-idf-svc' itself compiles):
+#|CONFIG_PPP_SUPPORT=y
+#|CONFIG_PPP_NOTIFY_PHASE_SUPPORT=y

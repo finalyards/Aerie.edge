@@ -1,0 +1,123 @@
+#
+# /.cargo/config.toml
+#
+[build]
+target = "riscv32imac-esp-espidf"
+
+# Instructions on what kind of standard library to build for the target.
+#   - Ethernet needs 'std'
+#   - Embassy + FreeRTOS is dependent on 'embassy_time_driver', which... needs 'esp-idf-svc'.
+#   - 'ldproxy' requires "std".
+#   - Panic type does not really matter: we catch it with a hook anyways to avoid a reset-loop.
+#
+[unstable]
+build-std = ["std", "panic_abort"]
+
+[target.riscv32imac-esp-espidf]
+linker = "ldproxy"
+runner = "espflash flash --monitor --partition-table partitions.csv"
+    #
+    # Note: Speed up the flashing by creating a '$HOME/.config/espflash/espflash.toml' (default is a meager 115_200):
+    #       <<
+    #       baudrate = 1152000
+    #       <<
+
+rustflags = [
+    # "Required to obtain backtraces [on RISC-V only], however it may negatively impact the performance of your application."
+    "-C", "force-frame-pointers",
+
+    # "must be set for ESP-IDF 5.0 and above" |1|
+    # |1|: https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#rust-configuration-flags
+    "--cfg", "espidf_time64",
+]
+
+[env]
+MCU = "esp32c6"
+
+# ESP-IDF releases, see -> https://github.com/espressif/esp-idf/releases
+#   - Versions supported by 'esp-idf-sys' -> https://github.com/esp-rs/esp-idf-svc/blob/6292a2f9a041c6f1370c66678f360c164aef93a3/.github/workflows/ci.yml#L30-L37
+#
+# 6.1: out, but "requires EIM" for installation; not usable by 'esp-idf.{hal|sys|svc}' yet (Sep'26); once is, we shall move!
+# 5.x: cannot be used: 'espressif/w5500' component requires >= 6.0
+#
+ESP_IDF_VERSION = "6.0.3"
+
+ESP_IDF_TOOLS_INSTALL_DIR = "global"
+  # "out":      '{cargo output}/espressif'
+  # "global":   '~/.espressif'; needs 'ldproxy'
+
+#? throw away?
+# Tells 'esp-idf-sys' where the "root" of the C/CMake project is (this project does not really need one, unless we
+# start shipping C objects).
+#
+# Earlier comment:
+#   >IMPORTANT so that the configurations in 'sdkconfig.defaults' regarding that component get applied.
+#
+#? ESP_IDF_PROJECT_DIR = { value = ".", relative = true }
+
+#?
+# ESP_IDF_SDKCONFIG
+#
+# This is a bit fuzzy. The default is said to be 'sdkconfig' (presumably in the folder where the build originated)
+# but if we leave this out, the build configuration shows 'None', and things will work.
+#
+# No entry:
+#   - build works
+#   - 'sdkconfig' gets generated in:
+#       /home/ubuntu/target/riscv32imac-esp-espidf/release/build/esp-idf-sys-{..hash..}/out/sdkconfig
+#   - things work
+#? ESP_IDF_SDKCONFIG = { value = "sdkconfig", relative = true }
+
+# Note: You can provide multiple ("xxx;yyy") but _only_ the first one gets the 'relative=true' treatment. ('esp-idf-sys' main, Sep'26)
+#   <<
+#       esp_idf_sdkconfig_defaults: Some([
+#           "/home/lima/ezb-node/raw/../apps/sdkconfig.defaults",
+#           "../apps/sdkconfig.defaults.2",     <<-- no absolute path
+#       ]),
+#   <<
+#
+ESP_IDF_SDKCONFIG_DEFAULTS = { value = "sdkconfig.defaults", relative = true }
+
+#r ESP_IDF_SYS_ROOT_CRATE = "ezb-node-raw"
+
+#---
+# Have this if you use a global 'target' folder (e.g. within a VM).
+# "Required for now due to embuild limitations." (esp-idf-template generated comment)
+CARGO_WORKSPACE_DIR = { value = "", relative = true }
+  #
+  # "[...] you have set 'CARGO_TARGET_DIR' and moved your target directory out of the crate root, then
+  #   embuild is not able to locate the crate root. This will result in it among other things ignoring
+  #   your local sdkconfig.defaults. In this case you must declare: [...]
+  #     -> https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#esp-idf-configuration
+
+# Suppress some 'esp-idf-sys' warnings:
+#   <<
+#       [esp-idf-sys 0.37.2] clang diag: /home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/esp-idf-sys-0.37.2/src/include/esp-idf/bindings.h:383:5: warning: macro expansion producing 'defined' has undefined behavior [-Wexpansion-to-defined]
+#   <<
+#?? BINDGEN_EXTRA_CLANG_ARGS="-Wno-expansion-to-defined"
+
+#---
+# tbd. fill in the blanks --v
+# Trim down the set of components (~___ -> ~___). OPTIONAL, but reduces the build time.
+#
+# google.ai claims:
+#   <<
+#       Because ESP-IDF's CMake system is built in a way that esp-idf-sys only picks up the components listed in
+#       'ESP_IDF_COMPONENTS', it cuts the chain of transitive dependencies from the Rust side of things.
+#       That is, even if C side (esp-zigbee-lib) asks for "openthread", esp-idf-sys won't take it in, unless
+#       it's _also_ on the Rust whitelist.
+#   <<
+#
+#|ESP_IDF_COMPONENTS = """\
+#|  cxx;newlib;freertos;esp_hw_support;heap;log;soc;hal;esp_rom;esp_common;esp_system;riscv;main;driver;\
+#|  vfs;nvs_flash;wear_levelling;fatfs;spiffs;\
+#|  esp_adc;rmt;spi_flash;efuse;esp_driver_spi;esp_driver_gpio;esp_eth;\
+#|"""
+  # two first lines: needed by 'ezb-node' (Zigbee)
+  # Ethernet
+  #
+  # Hint: List of 'esp-idf-sys' default components:
+  #   <<
+  #       $ find ~/target -name project_description.json
+  #       $ cat {above} | jq common_component_reqs -C
+  #   <<
