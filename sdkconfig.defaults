@@ -37,14 +37,3 @@ CONFIG_LWIP_CHECK_THREAD_SAFETY=y
 #       Backtrace ended abruptly: cannot find DWARF information for instruction at address 0x00000000
 #   <<
 #CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
-
-# TEMPORARY FIX.
-#   With ESP-IDF 6.0.3, 'esp-idf-svc' ('main' as of 23-Sep-26), 'espressif/w5500' 1.0.1:
-#   <<
-#       error[E0599]: no variant, associated function, or constant named `Ppp` found for enum `netif::NetifStack` in the current scope
-#       --> /home/lima/.cargo/git/checkouts/esp-idf-f2860d750355a70d/2c33f36/esp-idf-svc/src/netif.rs:428:63
-#   <<
-#
-#   Adding these helps us through (forces PPP enabled, so 'esp-idf-svc' itself compiles):
-#|CONFIG_PPP_SUPPORT=y
-#|CONFIG_PPP_NOTIFY_PHASE_SUPPORT=y

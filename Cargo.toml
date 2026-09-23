@@ -40,9 +40,6 @@ embassy-time    = { version = "0.5.1", features = ["log"] }
 
 log = { version = "0.4" }
 
-[dev-dependencies]
-
-
 [build-dependencies]
 anyhow          = { version = "1.0.99", default-features = false }
 embuild         = { version = "0.33", features = ["espidf"] }
@@ -67,6 +64,5 @@ name = "den_edge"
 required-features = []
 
 [patch.crates-io]
-esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }
-esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }
-esp-idf-sys = { git = "https://github.com/esp-rs/esp-idf", branch = "master" }
+esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }
+esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }
