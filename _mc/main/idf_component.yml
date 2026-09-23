@@ -1,0 +1,21 @@
+# idf_component.yml
+#
+# Causes 'menuconfig' to activate the same external components as in Rust build.
+#
+# NOTE:
+#   Keep this aligned with '{project folder}/Cargo.toml':
+#   <<
+#     [[package.metadata.esp-idf-sys.extra_components]]
+#     remote_component = { name = "espressif/w5500", version = "1.0.1" }
+#   <<
+#
+# References:
+#   - 'idf_component.yml' Manifest File (Espressif docs)
+#     -> https://docs.espressif.com/projects/idf-component-manager/en/latest/reference/manifest_file.html
+#
+targets:
+  - esp32c6
+
+dependencies:
+  espressif/w5500: "1.0.1"
+  idf: ">=6.0.3"
