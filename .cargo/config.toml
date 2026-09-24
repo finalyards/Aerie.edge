@@ -46,16 +46,6 @@ ESP_IDF_TOOLS_INSTALL_DIR = "global"
   # "out":      '{cargo output}/espressif'
   # "global":   '~/.espressif'; needs 'ldproxy'
 
-#? throw away?
-# Tells 'esp-idf-sys' where the "root" of the C/CMake project is (this project does not really need one, unless we
-# start shipping C objects).
-#
-# Earlier comment:
-#   >IMPORTANT so that the configurations in 'sdkconfig.defaults' regarding that component get applied.
-#
-#? ESP_IDF_PROJECT_DIR = { value = ".", relative = true }
-
-#?
 # ESP_IDF_SDKCONFIG
 #
 # This is a bit fuzzy. The default is said to be 'sdkconfig' (presumably in the folder where the build originated)
@@ -68,17 +58,7 @@ ESP_IDF_TOOLS_INSTALL_DIR = "global"
 #   - things work
 #? ESP_IDF_SDKCONFIG = { value = "sdkconfig", relative = true }
 
-# Note: You can provide multiple ("xxx;yyy") but _only_ the first one gets the 'relative=true' treatment. ('esp-idf-sys' main, Sep'26)
-#   <<
-#       esp_idf_sdkconfig_defaults: Some([
-#           "/home/lima/ezb-node/raw/../apps/sdkconfig.defaults",
-#           "../apps/sdkconfig.defaults.2",     <<-- no absolute path
-#       ]),
-#   <<
-#
 ESP_IDF_SDKCONFIG_DEFAULTS = { value = "sdkconfig.defaults", relative = true }
-
-#r ESP_IDF_SYS_ROOT_CRATE = "ezb-node-raw"
 
 #---
 # Have this if you use a global 'target' folder (e.g. within a VM).
@@ -89,12 +69,6 @@ CARGO_WORKSPACE_DIR = { value = "", relative = true }
   #   embuild is not able to locate the crate root. This will result in it among other things ignoring
   #   your local sdkconfig.defaults. In this case you must declare: [...]
   #     -> https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#esp-idf-configuration
-
-# Suppress some 'esp-idf-sys' warnings:
-#   <<
-#       [esp-idf-sys 0.37.2] clang diag: /home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/esp-idf-sys-0.37.2/src/include/esp-idf/bindings.h:383:5: warning: macro expansion producing 'defined' has undefined behavior [-Wexpansion-to-defined]
-#   <<
-#?? BINDGEN_EXTRA_CLANG_ARGS="-Wno-expansion-to-defined"
 
 #---
 # #ignore

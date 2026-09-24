@@ -9,6 +9,7 @@ SPI_MISO = 5    # GPIO 5
 SPI_MOSI = 4    # GPIO 4
 SPI_SCLK = 0    # GPIO 0
 
+# W5500 control
 SPI_CSn = 1     # GPIO 1
 INTn = 3        # GPIO 3
 RSTn = 2        # GPIO 2
@@ -16,4 +17,3 @@ RSTn = 2        # GPIO 2
 # tbd.
 #[esp32c6-m1]
 #RGB_LED = 8     # GPIO 8
-

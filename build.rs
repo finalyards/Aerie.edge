@@ -7,15 +7,13 @@
 */
 use anyhow::*;
 
-use itertools;  // so they look used in 'Cargo.toml' (IDE); only the snippet uses them.
-use toml;
-
 use std::{env, fs};
 
-// Snippets need to be read in here (cannot do in "statement position")
-include!("./build_snippets/pins.in");   // process_pins()
+#[path = "tools/pins_gen.rs"]
+mod pins_gen;
+use pins_gen::process_pins;
 
-const PINS_SNIPPET: &str = "pins.in";
+const OUT_FN: &str = "tmp/pins.rs";
 
 /*
 * Note: 'build.rs' is only run when some triggers change, not for each build.
@@ -58,6 +56,8 @@ fn main() -> Result<()> {
         process::exit(1);
     }
 
+    ensure_no_sdkconfig();
+
     // Create '.BUILD_ENV' that contains *some* env.variables. This is ONLY FOR MANUAL HELPING,
     // i.e. to see where the created snippet ended in.
     {
@@ -79,36 +79,26 @@ fn main() -> Result<()> {
     }
 
     //---
-    // Turn 'pins.toml' -> '{out dir}/pins_snippet.in'
+    // Turn 'pins.toml' -> 'tmp/pins.rs'
+    //
+    // Note: Normally, a Rust project would create such a dynamic module to '{out dir}'. We are
+    //      geared towards VM development, though, and run IDE on a different file system than
+    //      the build. The IDE would not have access to the same '{out dir}', thus 'tmp' feels
+    //      a better choice.
     {
         #[cfg(feature = "esp32c6-m1")]
         const DEVKIT_ID: &str = "esp32c6-m1";     // ESP32-C6-DevKitM-1
         #[cfg(feature = "platypus_pp_w5500")]
         const ETH_ID: &str = "platypus_pp_w5500";
 
-        let out_dir = env::var("OUT_DIR").unwrap();
-
         let toml = include_str!("./pins.toml");
-        let snippet: String = process_pins(toml, DEVKIT_ID, ETH_ID)?;
+        let content: String = process_pins(toml, DEVKIT_ID, ETH_ID)?;
 
-        let fn_ = format!("{}/{}", out_dir, PINS_SNIPPET);
-        fs::write(&fn_, snippet)
+        let fn_ = OUT_FN;
+        fs::write(&fn_, content)
             .with_context(|| format!("Unable to write {fn_}"))?;
 
         println!("cargo::warning=Created snippet: {fn_}");
-    }
-
-    // Link arguments
-    //
-    {
-        let link_args: Vec<&str> = vec!(
-            //r Is it needed?
-            //"-Tlinkall.x",
-        );
-
-        for s in link_args {
-            println!("cargo::rustc-link-arg={s}");
-        }
     }
 
     // What files should trigger a new 'build.rs' run, if they change?
@@ -139,4 +129,18 @@ fn idf_stuff() {
 
     // Needed for linking of executables to succeed.
     embuild::espidf::sysenv::output();
+}
+
+/**
+* Ensure there isn't a 'sdkconfig' file accidentially left at project root. It *would* get picked
+* up as the truth (instead of generating one below "out dir"), and confuse builds.
+*/
+fn ensure_no_sdkconfig() {
+    let fn_ = std::path::Path::new("sdkconfig");
+    if fn_.exists() {
+        panic!(
+            "❗️There's an 'sdkconfig' file in the project root. It will prevent changes in 'sdkconfig.default'\n\
+             taking foot and is generally UNWELCOME. Please remove it and try again. 🙂"
+        );
+    }
 }

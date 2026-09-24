@@ -7,7 +7,9 @@ use esp_idf_svc::{
 
 use log::debug;
 
-include!(concat!(env!("OUT_DIR"), "/pins.in")); // Pins, pins!
+#[path = "../tmp/pins.rs"]
+mod pins_gen;
+use pins_gen::Pins;
 
 mod panic_hook;
 use panic_hook::set_panic_hook;
@@ -32,7 +34,10 @@ async fn main(_spawner: Spawner) {
 
     let peripherals = Peripherals::take().unwrap();
 
-    //tbd. let Pins{ SPI_MISO, ... } = pins!(peripherals);
+    #[allow(non_snake_case)]
+    let Pins{ SPI_MISO, SPI_MOSI, SPI_SCLK, SPI_CSn, INTn, RSTn } = Pins::with(peripherals);
+
+
 
     todo!()
 }

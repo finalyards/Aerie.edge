@@ -1,4 +1,5 @@
 /Cargo.lock
+/tmp/
 
 # IDF Component Manager lock file, generated during build.
 # Can be in root, but also in subfolders (if build started there)

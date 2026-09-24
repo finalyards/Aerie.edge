@@ -20,11 +20,9 @@ remote_component = { name = "espressif/w5500", version = "1.0.1" }
 
 # Inform 'espflash'
 #
-# We are anyways pointing the flashing command ('espflash') directly at the partition table, so keeping this hidden,
-# to avoid confusion. 3-May-26
+# We are anyways pointing the flashing command ('espflash') directly at the partition table within '.cargo/config.toml',
+# so keeping this hidden, to avoid confusion.
 #
-# tbd. LIKELY THERE HAS BEEN a reason it was uncommented. In any way, the filename is not only here but in
-#       '.cargo/config.toml' as well. tbd. do things work with this hidden?  Update the comments..
 #|[package.metadata.espflash]
 #|partition_table = "partitions.csv"
 
@@ -35,15 +33,14 @@ esp-idf-svc = { version = "0.53.0", default-features = true, features = ["embass
 embassy-executor = { version = "0.10", features = ["executor-thread", "platform-std"] }
 embassy-sync    = { version = "0.8.0" }
 embassy-time    = { version = "0.5.1", features = ["log"] }
-    # no need for feature "generic-queue-8" when both 'embassy-time' and 'embassy-executor' are being used.
-    #   source: comment in esp-idf-template generated bare-bones Cargo.toml -- better reference welcome! #help
+    # 'generic-queue-x' feature is NOT needed here. That queue is only used as a fallback when 'embassy-time'
+    #   is run without 'embassy-executor' (e.g. on bare metal with raw interrupts).
 
 log = { version = "0.4" }
 
 [build-dependencies]
 anyhow          = { version = "1.0.99", default-features = false }
 embuild         = { version = "0.33", features = ["espidf"] }
-itertools       = "0.15"
 serde           = { version = "1.0", features = ["derive"] }
 toml            = "1.1"
 
@@ -64,5 +61,5 @@ name = "den_edge"
 required-features = []
 
 [patch.crates-io]
-esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }
-esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }
+esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }    # 0.47.0+
+esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }    # 0.53.0+
