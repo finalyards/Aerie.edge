@@ -1,11 +1,10 @@
-
 use embassy_executor::Spawner;
 
 use esp_idf_svc::{
     sys::{link_patches},
 };
 
-use log::debug;
+use log::{debug, info, error};
 
 #[path = "../tmp/pins.rs"]
 mod pins_gen;
@@ -14,7 +13,19 @@ use pins_gen::Pins;
 mod panic_hook;
 use panic_hook::set_panic_hook;
 
-use esp_idf_hal::peripherals::Peripherals;
+use esp_idf_hal::{
+    peripherals::Peripherals,
+    spi::{self, SpiDriver, SpiDriverConfig},
+    units::FromValueType,   // 20.MHz()
+};
+
+use esp_idf_svc::{
+    eventloop::EspSystemEventLoop,
+    eth::{self, EthDriver, EspEth},
+};
+
+use embassy_time::{Duration, Timer};
+use esp_idf_hal::units::Hertz;
 
 /**
 * The entry point.
@@ -32,12 +43,90 @@ async fn main(_spawner: Spawner) {
     // Recommended logging, level steered by 'sdkconfig.defaults'. Guarantees C and Rust sides observe same logging.
     esp_idf_svc::log::EspIdfLogger::initialize_default();
 
-    let peripherals = Peripherals::take().unwrap();
+    let pps = Peripherals::take().unwrap();
 
     #[allow(non_snake_case)]
-    let Pins{ SPI_MISO, SPI_MOSI, SPI_SCLK, SPI_CSn, INTn, RSTn } = Pins::with(peripherals);
+    let Pins{ SPI_MISO, SPI_MOSI, SPI_SCLK, SPI_CSn, INTn, RSTn } = Pins::with(pps.pins);
 
+    // DMA channel (e.g. 'Dma::Auto(4096)') is recommended for Ethernet speeds.
+    let spi_driver = SpiDriver::new(
+        pps.spi2,
+        SPI_SCLK,
+        SPI_MOSI,
+        Some(SPI_MISO),
+        &SpiDriverConfig::new().dma(spi::Dma::Auto(4096)),
+    ).unwrap();
 
+    let freq: Hertz = 20.MHz() .into();    // relaxed speed for a soldered connection
+    #[cfg(feature = "dev_spi_baudrate_8MHz")]
+    let freq: Hertz = 8.MHz() .into();     // suitable for bread board
 
-    todo!()
+    let sys_loop = EspSystemEventLoop::take().unwrap();
+
+    let eth_driver = EthDriver::new_spi(
+        spi_driver,            // eats
+        INTn,
+        Some(SPI_CSn),
+        Some(RSTn),
+        eth::SpiEthChipset::W5500,
+        freq,  // Note: API calls it "baud rate" but it really is the SCLK frequency (and bps = freq * 1s).
+        None,   // no custom MAC address
+        None,
+        sys_loop
+    ).unwrap();
+
+    let mut eth = EspEth::wrap(eth_driver).unwrap();
+
+    info!("Starting Ethernet...");
+    eth.start().unwrap();
+
+    info!("Waiting for an IP address...");
+    loop {
+        if eth.is_up().unwrap() {
+            if let Ok(ip_info) = eth.netif().get_ip_info() {
+                if !ip_info.ip.is_unspecified() {
+                    info!("We're up! IP: {}", ip_info.ip);
+                    break;
+                }
+            }
+        }
+        Timer::after(Duration::from_millis(100)).await;
+    }
+
+    info!("TEST: fetching a page...");
+    match fetch_test_page() {
+        Ok(status) => info!("Got it! HTTP status: {}", status),
+        Err(e) => error!("Failed with: {:?}", e),
+    }
+
+    // Keep things running.
+    loop {
+        Timer::after(Duration::from_secs(60)).await;
+    }
+}
+
+fn fetch_test_page() -> anyhow::Result<u16> {
+    use esp_idf_svc::http::{
+        client::{Configuration as HttpConfig, EspHttpConnection},
+        Method,
+    };
+
+    let config = HttpConfig {
+        crt_bundle_attach: Some(esp_idf_svc::sys::esp_crt_bundle_attach), // enabled https:
+        ..Default::default()
+    };
+
+    let mut connection = EspHttpConnection::new(&config)?;
+
+    connection.initiate_request(
+        Method::Get,
+        "https://cloudflare.com",
+        &[]
+    )?;
+
+    // Connection has moved to response state.
+    let () = connection.initiate_response()?;
+    let status = connection.status();
+
+    Ok(status)
 }

@@ -41,3 +41,10 @@ CONFIG_LWIP_CHECK_THREAD_SAFETY=y
 
 # Another way for registry dump avoidance. NOTE: TRY WITH 'panic' deeper than from main.
 #CONFIG_ESP_SYSTEM_USE_FRAME_POINTER=y
+
+# Defaults, but making sure they remain off.
+CONFIG_OPENTHREAD_ENABLED=n
+CONFIG_LWIP_PPP_SUPPORT=n
+
+# Default is yes; we are not going to use Wifi.
+CONFIG_ESP_WIFI_SOFTAP_SUPPORT=n
