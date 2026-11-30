@@ -9,7 +9,7 @@ use anyhow::*;
 
 use std::{env, fs};
 
-#[path = "tools/pins_gen.rs"]
+#[path = "build_tools/pins_gen.rs"]
 mod pins_gen;
 use pins_gen::process_pins;
 
@@ -23,8 +23,6 @@ const OUT_FN: &str = "tmp/pins.rs";
 *       -> https://doc.rust-lang.org/cargo/reference/environment-variables.html#environment-variables-cargo-sets-for-build-scripts
 */
 fn main() -> Result<()> {
-    #[allow(unused_imports)]
-    use std::{env, fs, process::Command};
 
     // Detect when IDE is running us:
     //  - Rust Rover (host):
@@ -59,7 +57,9 @@ fn main() -> Result<()> {
     ensure_no_sdkconfig();
 
     // Create '.BUILD_ENV' that contains *some* env.variables. This is ONLY FOR MANUAL HELPING,
-    // i.e. to see where the created snippet ended in.
+    // i.e. to see where the created snippet ends up.
+    //
+    // (though now we use 'tmp/' so that a host side IDE can also study the generated file)
     {
         const FN: &str = ".BUILD_ENV";
 
@@ -72,22 +72,14 @@ fn main() -> Result<()> {
     }
 
     //---
-    // Config sanity checks
-    #[cfg(false)]
-    {
-        // nada
-    }
-
-    //---
     // Turn 'pins.toml' -> 'tmp/pins.rs'
     //
     // Note: Normally, a Rust project would create such a dynamic module to '{out dir}'. We are
-    //      geared towards VM development, though, and run IDE on a different file system than
-    //      the build. The IDE would not have access to the same '{out dir}', thus 'tmp' feels
-    //      a better choice.
+    //      geared towards VM development, and run IDE on a different file system than the build.
+    //      The IDE would not have access to the same '{out dir}', thus 'tmp' feels a better choice.
     {
         #[cfg(feature = "esp32c6-m1")]
-        const DEVKIT_ID: &str = "esp32c6-m1";     // ESP32-C6-DevKitM-1
+        const DEVKIT_ID: &str = "esp32c6-devkit_m1";     // ESP32-C6-DevKitM-1
         #[cfg(feature = "platypus_pp_w5500")]
         const ETH_ID: &str = "platypus_pp_w5500";
 
@@ -108,10 +100,9 @@ fn main() -> Result<()> {
     //
     // Note: 'Cargo.{toml|lock}' are tracked, always.
     //
-    println!("cargo:rerun-if-changed=build.rs");
-        // +
-    println!("cargo:rerun-if-changed=pins.toml");
-    println!("cargo:rerun-if-changed=build_snippets/pins.in");
+    println!("cargo::rerun-if-changed=build.rs");
+    println!("cargo::rerun-if-changed=pins.toml");
+    println!("cargo::rerun-if-changed=build_tools/pins_gen.rs");
 
     // Pulls down the whole shebang on first build...
     idf_stuff();
@@ -132,7 +123,7 @@ fn idf_stuff() {
 }
 
 /**
-* Ensure there isn't a 'sdkconfig' file accidentially left at project root. It *would* get picked
+* Ensure there isn't a 'sdkconfig' file accidentally left at project root. It *would* get picked
 * up as the truth (instead of generating one below "out dir"), and confuse builds.
 */
 fn ensure_no_sdkconfig() {

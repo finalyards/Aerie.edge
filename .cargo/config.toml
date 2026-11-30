@@ -1,15 +1,6 @@
-#
-# /.cargo/config.toml
-#
 [build]
 target = "riscv32imac-esp-espidf"
 
-# Instructions on what kind of standard library to build for the target.
-#   - Ethernet needs 'std'
-#   - Embassy + FreeRTOS is dependent on 'embassy_time_driver', which... needs 'esp-idf-svc'.
-#   - 'ldproxy' requires "std".
-#   - Panic type does not really matter: we catch it with a hook anyways to avoid a reset-loop.
-#
 [unstable]
 build-std = ["std", "panic_abort"]
 
@@ -18,17 +9,13 @@ linker = "ldproxy"
 runner = "espflash flash --monitor --partition-table partitions.csv"
     #
     # Note: Speed up the flashing by creating a '$HOME/.config/espflash/espflash.toml' (default is a meager 115_200):
-    #       <<
-    #       baudrate = 1152000
-    #       <<
+    #   <<
+    #   baudrate = 1152000
+    #   <<
 
 rustflags = [
-    # "Required to obtain backtraces [on RISC-V only], however it may negatively impact the performance of your application."
-    "-C", "force-frame-pointers",
-
-    # "must be set for ESP-IDF 5.0 and above" |1|
-    # |1|: https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#rust-configuration-flags
-    "--cfg", "espidf_time64",
+    "-C", "force-frame-pointers",  # recommended for proper stack traces
+    "--cfg", "espidf_time64",      # must be set for ESP-IDF 5.0 and above
 ]
 
 [env]
@@ -37,32 +24,15 @@ MCU = "esp32c6"
 # ESP-IDF releases, see -> https://github.com/espressif/esp-idf/releases
 #   - Versions supported by 'esp-idf-sys' -> https://github.com/esp-rs/esp-idf-svc/blob/6292a2f9a041c6f1370c66678f360c164aef93a3/.github/workflows/ci.yml#L30-L37
 #
-# 6.1: out, but "requires EIM" for installation; not usable by 'esp-idf.{hal|sys|svc}' yet (Sep'26); once is, we shall move!
 # 5.x: cannot be used: 'espressif/w5500' component requires >= 6.0
 #
-ESP_IDF_VERSION = "6.0.3"
+ESP_IDF_VERSION = "6.1.1"
 
 ESP_IDF_TOOLS_INSTALL_DIR = "global"
   # "out":      '{cargo output}/espressif'
   # "global":   '~/.espressif'; needs 'ldproxy'
 
-# ESP_IDF_SDKCONFIG
-#
-# This is a bit fuzzy. The default is said to be 'sdkconfig' (presumably in the folder where the build originated)
-# but if we leave this out, the build configuration shows 'None', and things will work.
-#
-# No entry:
-#   - build works
-#   - 'sdkconfig' gets generated in:
-#       /home/ubuntu/target/riscv32imac-esp-espidf/release/build/esp-idf-sys-{..hash..}/out/sdkconfig
-#   - things work
-#? ESP_IDF_SDKCONFIG = { value = "sdkconfig", relative = true }
-
-ESP_IDF_SDKCONFIG_DEFAULTS = { value = "sdkconfig.defaults", relative = true }
-
-#---
-# Have this if you use a global 'target' folder (e.g. within a VM).
-# "Required for now due to embuild limitations." (esp-idf-template generated comment)
+# Need to use this if your 'target' has been placed elsewhere.
 CARGO_WORKSPACE_DIR = { value = "", relative = true }
   #
   # "[...] you have set 'CARGO_TARGET_DIR' and moved your target directory out of the crate root, then
@@ -70,27 +40,24 @@ CARGO_WORKSPACE_DIR = { value = "", relative = true }
   #   your local sdkconfig.defaults. In this case you must declare: [...]
   #     -> https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#esp-idf-configuration
 
-#---
-# #ignore
+# ESP-IDF brings in quite a few components, by default.
+# The list of minimal components is maintained in:
+#   https://github.com/finalyards-org/esp-idf.embassy/blob/skinned/.cargo/config.toml
 #
-# While you can trim the list of components ESP-IDF builds, this is a somewhat losing battle (and vanity).
-#
-#   1. ESP-IDF components change by their versions (5.5.5, 6.0, 6.1, ...); listing them here exposes you to more
-#       inner details you'd likely want. This is the COST.
-#   2. The size of the application (when flashing) is from 430..491k with default components. That's not bad, at all.
-#       You might gain marginal benefit in build/link time and/or flash time, but... *as long as you can fit* the
-#       binary within the MCU, it does not matter. This is the BENEFIT.
-#
-# Hint: List of 'esp-idf-sys' default components:
-#   <<
-#       $ find ~/target -name project_description.json
-#       $ cat {above} | jq common_component_reqs -C
-#   <<
-#
-#ESP_IDF_COMPONENTS = """\
-#  cxx;newlib;freertos;esp_hw_support;heap;log;soc;hal;esp_rom;esp_common;esp_system;riscv;main;driver;\
-#  vfs;nvs_flash;wear_levelling;fatfs;spiffs;\
-#  esp_adc;rmt;spi_flash;efuse;esp_driver_spi;esp_driver_gpio;esp_eth;esp_hal_twai;esp_hal_i2s;\
-#"""
-  # lines 1..2: needed by 'ezb-node' (Zigbee)
-  # line 3: needed by ESP-IDF 6.0 and/or 'espressif/w5500'
+# 6.1.1
+ESP_IDF_COMPONENTS = """\
+    main;\
+    driver;\
+    esp_adc;\
+    esp_driver_i2c;\
+    esp_driver_i2s;\
+    esp_driver_ledc;\
+    esp_driver_rmt;\
+    esp_driver_twai;\
+    esp_driver_gptimer;\
+    esp_driver_pcnt;\
+    fatfs;\
+    spiffs;\
+    lwip;\
+    nvs_flash\
+"""

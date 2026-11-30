@@ -1,29 +1,20 @@
 [toolchain]
-channel = "nightly-2026-07-29"  # ok!
-#channel = "nightly-2026-07-30"  # fails
-#channel = "nightly-2026-08-31"  # fails differently
+# 'nightly' breaks 'std' building so often, it's better to keep anchored to a certain date.
 #channel = "nightly"
+# still broken: 2026-11-20
+channel = "nightly-2026-10-18"
+
+# 2026-10-26 breaks: see: https://github.com/rust-lang/rust/issues/164555
+#       - more details about the dependency chain: https://github.com/rust-lang/libc/pull/5662
+#   <<
+#       error[E0609]: no field `st_atime` on type `&libc::stat`
+#   <<
+
+#channel = "nightly-2026-10-10" # breaks; see: https://github.com/rust-lang/rust/issues/164177
+# 18-Oct-26 good again!
 
 components = ["rust-src", "rustfmt"]
 
-# Building 'std' on 'nightly' (1-Aug-26) is broken (aarch64):
-#   <<
-#     error[E0425]: cannot find value `AT_FDCWD` in crate `libc`
-#     --> /home/lima/.rustup/toolchains/nightly-aarch64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/sys/fs/unix.rs:1896:38
-#   <<
-#
-
-# 31-Aug-2026 fails like this:
-# <<
-#   Compiling strum_macros v0.24.3
-#   error[E0599]: no method named `as_ptr` found for struct `DropGuard<Pin<&COpaque<pthread_attr_t>>, {closure@unix.rs:61:34}>` in the current scope
-#   --> /home/lima/.rustup/toolchains/nightly-aarch64-unknown-linux-gnu/lib/rustlib/src/rust/library/std/src/sys/thread/unix.rs:70:57
-#   |
-#   70 |                     cmp::max(stack, min_stack_size(attr.as_ptr()))
-#   |                                                         ^^^^^^ method not found in `DropGuard<Pin<&COpaque<pthread_attr_t>>, {closure@unix.rs:61:34}>`
-# <<
-
 #---
-# Would automatically install the target. However. ESP32's don't come with pre-built std libraries.
-# In fact, this causes a warning in the build output.
+# ESP32's don't come with pre-built std libraries. In fact, this causes a warning in the build output.
 #targets = [ "riscv32imac-esp-espidf" ]

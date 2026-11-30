@@ -58,8 +58,8 @@ async fn main(_spawner: Spawner) {
     ).unwrap();
 
     let freq: Hertz = 20.MHz() .into();    // relaxed speed for a soldered connection
-    #[cfg(feature = "dev_spi_baudrate_8MHz")]
-    let freq: Hertz = 8.MHz() .into();     // suitable for bread board
+    #[cfg(feature = "dev_spi_at_8MHz")]
+    let freq: Hertz = 8.MHz() .into();     // suitable for breadboard
 
     let sys_loop = EspSystemEventLoop::take().unwrap();
 
@@ -101,7 +101,7 @@ async fn main(_spawner: Spawner) {
 
     // Keep things running.
     loop {
-        Timer::after(Duration::from_secs(60)).await;
+        Timer::after(Duration::from_secs(99)).await;
     }
 }
 

@@ -14,33 +14,165 @@
 #   - C 'esp_zigbee_sdk' examples use 4096
 CONFIG_ESP_MAIN_TASK_STACK_SIZE=20000
 
-# Recommended by 'esp-idf-svc', at least if (as we do) 'embassy-time-driver' is being used.
-CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
-    # goes to 'sdkconfig' as 3584 (default). tbd.
+# Recommended by 'esp-idf', at least if (as we do) 'embassy-time-driver' is being used.
 CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=8192
+CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
 CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
 
 # 1 ms granularity for (FreeRTOS) thread sleeps (10 ms by default).
 # This is likely vital, for having 'esp-zigbee-lib' respond in a timely manner.
 CONFIG_FREERTOS_HZ=1000
 
-# ”can save about 39 KB for firmware size and 2 KB RAM when the system is powered up and 7 KB RAM when the TCP/IP stack is running”
+# Avoids a register dump on panic.
+#
+# Not very pretty this one; can likely be worked upon..
+#
+CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
+    # "not recommended to be used for production"
+
+# tbd. is this useful?  Would likely provide stack dump information when within ESP-IDF code???
+#CONFIG_ESP_SYSTEM_USE_FRAME_POINTER=y
+
+# Avoids a reboot-loop, if the C side were to panic.
+CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y
+
+# C logging
+#
+# Default: the logging level we use. Changes to this are made _in code_; can be declared component specific.
+# Maximum: keep logs up to this level (including) in the binary. VERBOSE allows adjusting to any log level.
+#
+CONFIG_LOG_DEFAULT_LEVEL_INFO=y
+CONFIG_LOG_MAXIMUM_LEVEL_VERBOSE=y
+
+#---
+# From esp-rs/esp-idf/sdkconfig.defaults[.nimble]
+#   -> https://github.com/esp-rs/esp-idf/blob/master/sdkconfig.defaults.nimble
+#
+# "Go figure..."
+#CONFIG_FREERTOS_IDLE_TASK_STACKSIZE=4096
+
+# Suppress deprecation warnings for legacy drivers still included in bindings
+CONFIG_I2C_SUPPRESS_DEPRECATE_WARN=y
+CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN=y
+#r CONFIG_TOUCH_SUPPRESS_DEPRECATE_WARN=y
+
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
+
+#---
+# Zigbee ('esp-zigbee-lib' external component)
+#
+# Note! Without 'CONFIG_ZB_ENABLED', the component's 'CMakeLists.txt' skips compiling its 'src/utils'
+# (platform crypto, mbedTLS glue, logging) and does not link the libraries.
+#
+CONFIG_ZB_ENABLED=y
+CONFIG_ZB_ZCZR=y
+    # Coordinator/Router code included
+CONFIG_ZB_RADIO_NATIVE=y
+
+# Enables a debug variant of 'esp-zigbee-sdk' component.
+#CONFIG_ZB_DEBUG_MODE=y
+
+#---
+# Avoiding unnecessary code/compilation:
+#CONFIG_BT_ENABLED=n
+    # disabled by default
+#CONFIG_OPENTHREAD_ENABLED=n
+    # disabled by default
+
+# Was on by default (ESP-IDF 6.1)
+CONFIG_ESP_WIFI_REMOTE_ENABLED=n
+
+# Switch off coexistence support with Wifi
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n
+
+# Cannot switch off WiFi, and adjacent components (e.g. 'wpa_supplicant'). Can, however, adjust sub-features of it.
+
+# TCP/IP:
+#   ”can save about 39 KB for firmware size and 2 KB RAM when the system is powered up and 7 KB RAM when the TCP/IP
+#   stack is running” (ESP-IDF Programming Guide)
 CONFIG_LWIP_IPV6=n
 
 CONFIG_LWIP_CHECK_THREAD_SAFETY=y
 
-# Avoids a register dump on panic.
+#---
+# Newlib / picolibc
 #
-# Not very pretty this one, either; can likely be worked upon.. (tbd. what's with the DWARF?)
+# ESP-IDF 6.x transitioned to 'picolibc' by default, but we likely would get no benefits from it, above 'newlib'.
+#
+# Without this, we get the error in 'make manual' (raw):
 #   <<
-#       Backtrace: 0x00000000:0x40814430
-#       Backtrace ended abruptly: cannot find DWARF information for instruction at address 0x00000000
+#       Unable to generate bindings: clang diagnosed error: /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:66:9: error: unknown type name '__FILE'
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:696:10: error: member reference base type 'FILE' (aka 'int') is not a structure or union
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:696:26: error: member reference base type 'FILE' (aka 'int') is not a structure or union
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:696:36: error: member reference base type 'FILE' (aka 'int') is not a structure or union
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:697:14: error: member reference base type 'FILE' (aka 'int') is not a structure or union
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:750:9: error: use of undeclared identifier '_REENT'
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:170:21: error: call to undeclared function '_REENT_STDIN'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:658:51: error: member reference type 'int' is not a pointer
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:170:21: error: incompatible integer to pointer conversion passing 'int' to parameter of type 'FILE *' (aka 'int *') [-Wint-conversion]
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:658:98: error: member reference type 'int' is not a pointer
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:759:9: error: use of undeclared identifier '_REENT'
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:171:22: error: call to undeclared function '_REENT_STDOUT'; ISO C99 and later do not support implicit function declarations [-Wimplicit-function-declaration]
+#       /home/lima/.espressif/tools/riscv32-esp-elf/esp-15.2.0_20251204/riscv32-esp-elf/riscv32-esp-elf/include/stdio.h:171:22: error: incompatible integer to pointer conversion passing 'int' to parameter of type 'FILE *' (aka 'int *') [-Wint-conversion]
 #   <<
-#CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
-  # "not recommended to be used for production"
+#
+CONFIG_LIBC_NEWLIB=y
+#CONFIG_LIBC_STDOUT_LINE_ENDING_CRLF=n
+#CONFIG_LIBC_STDOUT_LINE_ENDING_LF=y
+#CONFIG_LIBC_NEWLIB_NANO_FORMAT=n
+    # off, by default
 
-# Another way for registry dump avoidance. NOTE: TRY WITH 'panic' deeper than from main.
-#CONFIG_ESP_SYSTEM_USE_FRAME_POINTER=y
+#---
+# mbedTLS
+#
+# Optimizes the mbedTLS code size by disabling unused features.
+#
+# From: 'esp-zigbee-sdk' > ... / utils/example-common/sdkconfig.mbedtls_minimal :
+#   -> https://github.com/espressif/esp-zigbee-sdk/blob/main/examples/utils/example_common/sdkconfig.mbedtls_minimal
+#
+# required
+CONFIG_MBEDTLS_AES_C=y
+CONFIG_MBEDTLS_CCM_C=y
+
+# unused
+CONFIG_MBEDTLS_GCM_C=n
+CONFIG_MBEDTLS_CMAC_C=n
+    # ^-- is overridden by Wifi, especially 'CONFIG_ESP_WIFI_MBEDTLS_CRYPTO=y'
+CONFIG_MBEDTLS_SHA1_C=n
+CONFIG_MBEDTLS_SHA3_C=n
+CONFIG_MBEDTLS_SHA512_C=n
+CONFIG_MBEDTLS_ECP_DP_SECP384R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP521R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_SECP256K1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP256R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP384R1_ENABLED=n
+CONFIG_MBEDTLS_ECP_DP_BP512R1_ENABLED=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_RSA=n
+#r CONFIG_MBEDTLS_KEY_EXCHANGE_RSA_PSK=n
+CONFIG_MBEDTLS_KEY_EXCHANGE_ECDHE_RSA=n
+
+# v6.0
+CONFIG_MBEDTLS_AES_ONLY_128_BIT_KEY_LENGTH=y
+CONFIG_MBEDTLS_CTR_DRBG_C=y
+CONFIG_MBEDTLS_HMAC_DRBG_C=n
+CONFIG_MBEDTLS_X509_RSASSA_PSS_SUPPORT=n
+CONFIG_MBEDTLS_CIPHER_MODE_CBC=n
+CONFIG_MBEDTLS_CIPHER_MODE_CFB=n
+CONFIG_MBEDTLS_CIPHER_MODE_CTR=n
+CONFIG_MBEDTLS_CIPHER_MODE_OFB=n
+CONFIG_MBEDTLS_CIPHER_MODE_XTS=n
+# "PSA_WANT_ALG_RSA_PSS needs CONFIG_MBEDTLS_RSA_C=y on ESP-IDF master"
+#   (comment from 'esp-zigbee-sdk')
+CONFIG_MBEDTLS_RSA_C=y
+CONFIG_MBEDTLS_MD5_C=n
+CONFIG_MBEDTLS_SHA384_C=n
+# /mbedTLS
+
+# Needed for 'CONFIG_MBEDTLS_CMAC_C=n' having a _chance_ of being disabled.
+# Note: Wifi is on unconditionally (on chips that support it); gets stripped away at linking.
+#
+CONFIG_ESP_WIFI_MBEDTLS_CRYPTO=n
 
 # Defaults, but making sure they remain off.
 CONFIG_OPENTHREAD_ENABLED=n

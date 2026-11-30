@@ -1,39 +1,30 @@
 [package]
-name = "den_edge"
-version = "0.0.0"
+name = "demo_edge"
+version = "0.0.2"
 edition = "2024"
-rust-version = "1.94"
+rust-version = "1.99"
 publish = false
+license-file = "LICENSE.md"
 
 # 👉 Please reflect any changes also in '{project}/_mc/main/idf_component.yml'
 #
 # ESP Registry > espressif/w5500:
-#   -> https://components.espressif.com/components/espressif/w5500/versions/2.0.0/readme
+#   -> https://components.espressif.com/components/espressif/w5500/versions/2.0.1/versions
 #
 #   - Changelog:
-#       -> https://components.espressif.com/components/espressif/w5500/versions/2.0.0/changelog?language=en
+#       -> https://components.espressif.com/components/espressif/w5500/versions/2.0.1/changelog
 #
 [[package.metadata.esp-idf-sys.extra_components]]
-#remote_component = { name = "espressif/w5500", version = "2.0.0" }
-    # seems to be broken with: ESP-IDF 6.0.3, esp-idf-hal 0.47.0, esp-idf-svc 0.53.0
+#remote_component = { name = "espressif/w5500", version = "2.0.1" }
 remote_component = { name = "espressif/w5500", version = "1.0.1" }
-
-# Inform 'espflash'
-#
-# We are anyways pointing the flashing command ('espflash') directly at the partition table within '.cargo/config.toml',
-# so keeping this hidden, to avoid confusion.
-#
-#|[package.metadata.espflash]
-#|partition_table = "partitions.csv"
 
 [dependencies]
 anyhow          = { version = "1.0.104", default-features = false }
 
-esp-idf-hal = { version = "0.47.0", default-features = false }
-esp-idf-svc = { version = "0.53.0", default-features = true, features = ["embassy-time-driver", "native", "critical-section"] }
+esp-idf-hal = { version = "0.48", default-features = false }
+esp-idf-svc = { version = "0.54", default-features = true, features = ["embassy-time-driver", "native", "critical-section"] }
 
 embassy-executor = { version = "0.10", features = ["executor-thread", "platform-std"] }
-#embassy-sync    = { version = "0.8.0" }
 embassy-time    = { version = "0.5.1", features = ["log"] }
     # 'generic-queue-x' feature is NOT needed here. That queue is only used as a fallback when 'embassy-time'
     #   is run without 'embassy-executor' (e.g. on bare metal with raw interrupts).
@@ -41,10 +32,10 @@ embassy-time    = { version = "0.5.1", features = ["log"] }
 log = { version = "0.4" }
 
 [build-dependencies]
-anyhow          = { version = "1.0.104", default-features = false }
+anyhow          = { version = "1.0.104" }
 embuild         = { version = "0.33", features = ["espidf"] }
 serde           = { version = "1.0", features = ["derive"] }
-toml            = "1.1"
+toml            = { version = "1.1" }
 
 [features]
 default = ["esp32c6-m1", "platypus_pp_w5500"]
@@ -53,18 +44,21 @@ esp32c6-m1 = []
 # Ethernet adapters
 platypus_pp_w5500 = []
 
-# Use this in DEVELOPMENT; if the wires are on breadboard.
-dev_spi_baudrate_8MHz = []
+# Use this in DEVELOPMENT if the wires are on breadboard.
+dev_spi_at_8MHz = []
 
 [profile.release]
 debug = true
 strip = false
 opt-level = "s"
 
-[[bin]]
-name = "den_edge"
-required-features = []
+#? [[bin]]
+#? name = "den_edge"
+#? required-features = []
 
-[patch.crates-io]
-esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }    # 0.47.0+
-esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", rev = "7a13a8d" }    # 0.53.0+
+# Take latest/specific git versions.
+#
+#|[patch.crates-io]
+#|esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf" } #, rev = "..."
+#|esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf" }
+#|esp-idf-sys = { git = "https://github.com/esp-rs/esp-idf" }

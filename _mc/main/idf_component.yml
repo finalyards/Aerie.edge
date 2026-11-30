@@ -18,4 +18,4 @@ targets:
 
 dependencies:
   espressif/w5500: "1.0.1"
-  idf: ">=6.0.3"
+  idf: ">=6.1.1"

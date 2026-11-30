@@ -15,6 +15,6 @@ indent_size = 4
 indent_size = 4
 
 # Using 'Justfile' is optional, but let's make the indentations proper.
-#[Justfile]
-#indent_style = tab
-#indent_size = 4
+[Justfile]
+indent_style = tab
+indent_size = 4
