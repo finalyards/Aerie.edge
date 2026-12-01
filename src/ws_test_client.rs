@@ -18,8 +18,6 @@ use esp_idf_svc::{
 use log::{debug, error, info, warn};
 use core::time::Duration as CoreDuration;
 
-const WS_URL: &str = option_env!("WS_URL").unwrap();
-
 // Evaluated at compile time; a missing NUL would be a build error.
 //
 // Note: Cannot directly 'include_bytes!' from a path that includes the 'EDGE_DEVICE_ID' in it.
@@ -29,9 +27,7 @@ const DEVICE_CERT: X509<'static> = X509::pem_until_nul(include_bytes!("../tmp/ce
 const DEVICE_KEY: X509<'static> = X509::pem_until_nul(include_bytes!("../tmp/certs/device.key"));
 
 /// Connect, send one text message, and keep the client (returned) so the connection stays up.
-pub async fn run() -> EspWebSocketClient<'static> {
-    let url = WS_URL;
-
+pub async fn run(url: &str) -> EspWebSocketClient<'static> {
     let config = EspWebSocketClientConfig {
         transport: EspWebSocketTransport::TransportOverSSL,
         server_cert: Some(CA_CERT),         // trust anchor: our CA only

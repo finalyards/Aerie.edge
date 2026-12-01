@@ -93,20 +93,14 @@ fn main() -> Result<()> {
         println!("cargo::warning=Created snippet: {fn_}");
     }
 
-    // Note: Claude made this so that the code gets *one* set of files (instead of the 'device_id'
-    //      being used in 'pki/out/devices'. However, it feels we could do this without copying
-    //      files at all (make 'src/ws_test.rs' take in the 'EDGE_DEVICE_ID' at compile time -
-    //      but hey - 'include[_bytes]!' parameters must be *static* so.. that won't work.
+    // NOTE!!: FOR NOW, we just take 'pki/test/dev.{crt,key}' and run with those.
     //
-    //      Alas, Claude likely considered all that, and it's actually good to have the file
-    //      copied.
+    //      This section became a hack. "Good enough for now", to carry on development using
+    //      only the one (fixed) set of auth in 'pki/test'. EVENTUALLY, a provisioning system
+    //      is needed where:
+    //          - binary and identity are kept apart
+    //          - keys+certs etc. go in NVS as (encrypted; write-only from outside) key-value pairs
     //
-    //      One *can* consider making a symbolic link, and adding the '\0' within the source.
-    //      But it's much less -or no- gain.
-    //
-    //      tbd. What we also _can_ do is pass the data in env.var. to sources. Don't need the
-    //          temporary files ('tmp/cert').
-
     //---
     // TLS credentials: 'pki/out/...' -> 'tmp/certs/...'
     //
@@ -116,27 +110,38 @@ fn main() -> Result<()> {
     // Note: the device key gets embedded in the firmware. Fine for development; production
     //      devices will get theirs provisioned (Stage 3).
     {
-        let device_id = env::var("EDGE_DEVICE_ID").unwrap_or_else(|_| {
-            println!("cargo::warning=🛑Please define 'EDGE_DEVICE_ID' env.var.");
-            std::process::exit(1);
-        });
-        println!("cargo::rerun-if-env-changed=EDGE_DEVICE_ID");
+        #[cfg(false)]
+        let pairs = {
+            let device_id = env::var("EDGE_DEVICE_ID").unwrap_or_else(|_| {
+                println!("cargo::warning=🛑Please define 'EDGE_DEVICE_ID' env.var.");
+                std::process::exit(1);
+            });
+            println!("cargo::rerun-if-env-changed=EDGE_DEVICE_ID");
+
+            [
+                ("pki/out/ca.crt".to_string(), "tmp/certs/ca.crt"),
+                (format!("pki/out/devices/{device_id}.crt"), "tmp/certs/device.crt"),
+                (format!("pki/out/devices/{device_id}.key"), "tmp/certs/device.key"),
+            ]
+        };
 
         let pairs = [
-            ("pki/out/ca.crt".to_string(), "tmp/certs/ca.crt"),
-            (format!("pki/out/devices/{device_id}.crt"), "tmp/certs/device.crt"),
-            (format!("pki/out/devices/{device_id}.key"), "tmp/certs/device.key"),
+            ("pki/test/ca.crt".to_string(), "tmp/certs/ca.crt"),
+            ("pki/test/dev.crt".to_string(), "tmp/certs/device.crt"),
+            ("pki/test/dev.key".to_string(), "tmp/certs/device.key"),
         ];
 
         fs::create_dir_all("tmp/certs")?;
         for (from, to) in &pairs {
             println!("cargo::rerun-if-changed={from}");
 
-            let mut pem = fs::read(from).with_context(|| format!(
-                "Missing '{from}'. Create the credentials with:\n\
-                \tpki/pki.sh ca\n\
-                \tpki/pki.sh device {device_id}\n"
-            ))?;
+            let mut pem = fs::read(from).unwrap();
+                /*** .with_context(|| format!(
+                    "Missing '{from}'. Create the credentials with:\n\
+                    \tpki/pki.sh ca\n\
+                    \tpki/pki.sh device {device_id}\n"
+                ))?; ***/
+
             ensure!(pem.starts_with(b"-----BEGIN "), "'{from}' is not PEM");
             ensure!(!pem.contains(&0), "'{from}' contains a NUL byte");
             pem.push(0);

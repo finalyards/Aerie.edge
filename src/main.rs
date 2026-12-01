@@ -34,6 +34,9 @@ use esp_idf_hal::units::Hertz;
 
 use anyhow as _;
 
+// Note: Keep it an 'Option' - allows mere building to proceed.
+const WS_URL: Option<&str> = option_env!("WS_URL");
+
 /**
 * The entry point.
 *
@@ -104,22 +107,19 @@ async fn main(_spawner: Spawner) {
         Timer::after(Duration::from_millis(100)).await;
     }
 
-    /***
-    info!("TEST: fetching a page...");
-    match fetch_test_page() {
-        Ok(status) => info!("Got it! HTTP status: {}", status),
-        Err(e) => error!("Failed with: {:?}", e),
-    }***/
+    if let Some(ws_url) = WS_URL {
+        let _ws = ws_test_client::run(ws_url) .await;
 
-    let _ws = ws_test_client::run().await;     // keep the client alive
-
-    // Keep things running.
-    loop {
-        Timer::after(Duration::from_secs(99)).await;
+        // Keep things running.
+        loop {
+            Timer::after(Duration::from_secs(99)).await;
+        }
+    } else {
+        info!("No 'WS_URL' env.var. provided; skipped testing.")
     }
 }
 
-#[cfg(false)]
+#[cfg(false)] //r
 fn fetch_test_page() -> anyhow::Result<u16> {
     use esp_idf_svc::http::{
         client::{Configuration as HttpConfig, EspHttpConnection},
@@ -135,7 +135,7 @@ fn fetch_test_page() -> anyhow::Result<u16> {
 
     connection.initiate_request(
         Method::Get,
-        "https://www.cloudflare.com",
+        "https://www.abc.com",
         &[]
     )?;
 

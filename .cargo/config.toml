@@ -33,9 +33,6 @@ RUST_LOG = "info"
 #
 #WS_URL = "wss://192.168.1.100:8765"
 
-# Device credentials to embed: 'pki/out/devices/{EDGE_DEVICE_ID}.{crt,key}'.
-EDGE_DEVICE_ID = "edge-dev"
-
 # ESP-IDF releases, see -> https://github.com/espressif/esp-idf/releases
 #   - Versions supported by 'esp-idf-sys' -> https://github.com/esp-rs/esp-idf-svc/blob/6292a2f9a041c6f1370c66678f360c164aef93a3/.github/workflows/ci.yml#L30-L37
 #

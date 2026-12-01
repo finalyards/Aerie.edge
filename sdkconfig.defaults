@@ -22,8 +22,11 @@ CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
 # 1 ms granularity for (FreeRTOS) thread sleeps (10 ms by default). Vital for Zigbee to be reactive.
 CONFIG_FREERTOS_HZ=1000
 
-# Creates a DWARF backtrace on C-side panics; grows the binary. NOT FOR PRODUCTION builds.
-CONFIG_ESP_SYSTEM_USE_EH_FRAME=y
+# Backtracing method (C and Rust panics). Frame pointers: small cost (s0 reserved), works with
+# 'esp_backtrace_print'. Rust already uses '-C force-frame-pointers' ('.cargo/config.toml').
+#
+# Note: Do not use 'CONFIG_ESP_SYSTEM_USE_EH_FRAME=y' (DWARF unwind tables); costs ~180 KB
+CONFIG_ESP_SYSTEM_USE_FRAME_POINTER=y
 
 # Avoids a reboot-loop, if the C side were to panic.
 CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y
@@ -100,5 +103,6 @@ CONFIG_LIBC_NEWLIB=y
 #---
 # Preparation for OTA (and recommended by @claude)
 #
-#CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+# ESP32-C6-DevKitM-1: the ESP32-C6-MINI-1 module has 4 MB of flash. This just keeps 'sdkconfig' aligned (default would be 2MB).
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 #CONFIG_PARTITION_TABLE_CUSTOM=y

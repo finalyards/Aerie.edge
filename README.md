@@ -77,6 +77,7 @@ Developed on:
 -->
 
 
+<!-- #hidden: NOT needed, now that `pki/test` carries pre-made stuff
 ## Preparation
 
 ### TLS credentials (once)
@@ -98,7 +99,7 @@ Note! The `ca` creation needs to happen very rarely. **If you recreate the `ca`,
 The keys and certs are created under `pki/out`. During the build, the particular device's key and cert is embedded into the binary.
 
 >Note: For production, a different setup will be needed, where the certificates are placed in a file system, not the binary itself.
-
+-->
 
 ## Steps
 
@@ -125,8 +126,7 @@ $ cargo run --release -vv
 I (492) demo_edge: Waiting for an IP address...
 I (11006) esp_netif_handlers: eth ip: 192.168.50.11, mask: 255.255.255.0, gw: 192.168.50.1
 I (11101) demo_edge: We're up! IP: 192.168.50.11
-I (11102) demo_edge: TEST: fetching a page...
-I (12608) demo_edge: Got it! HTTP status: 200
+[...]
 ```
 
 
@@ -137,6 +137,10 @@ I (12608) demo_edge: Got it! HTTP status: 200
 Your host OS (e.g. macOS) can stand in for the "Mini". 
 
 >**Safety note:** The script uses a virtual Python environment; it does not tamper with your main setup.
+
+<p />
+
+❗️**NOTE:** The `pki/test/server.{crt,key}` are done with `192.168.1.105` as the host's URL. You won't be able to use other host at the moment.
 
 #### 1. Host
 
@@ -150,7 +154,7 @@ Get started:
 Launch the server:
 
 ```
-% /tmp/ws_venv/bin/python test_server/ws_echo.py --dir pki/out --port 8765
+% /tmp/ws_venv/bin/python test_server/ws_echo.py --dir pki/test --port 8765
 2026-12-01 15:59:52,690 server listening on 0.0.0.0:8765
 2026-12-01 15:59:52,690 listening on wss://0.0.0.0:8765 (mTLS)	
 ```
@@ -162,7 +166,7 @@ Launch the server:
 Launch the Edge device, with information about the server.
 
 ```
-$ WS_URL=wss://192.168.1.105:8765 EDGE_DEVICE_ID=edge-dev cargo run --release
+$ WS_URL=wss://192.168.1.105:8765 cargo run --release
 ```
 
 > Note: Multiple key/cert pairs (for multiple edge devices) can be kept in `pki/out`. Use the same string as in the beginning, when creating the certs.
