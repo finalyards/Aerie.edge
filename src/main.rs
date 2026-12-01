@@ -4,11 +4,14 @@ use esp_idf_svc::{
     sys::{link_patches},
 };
 
+#[allow(unused_imports)]
 use log::{debug, info, error};
 
 #[path = "../tmp/pins.rs"]
 mod pins_gen;
 use pins_gen::Pins;
+
+mod logging;
 
 mod panic_hook;
 use panic_hook::set_panic_hook;
@@ -30,8 +33,7 @@ use esp_idf_hal::units::Hertz;
 /**
 * The entry point.
 *
-* The main thread runs the application. Part/most of it happens within the 'MyController' methods,
-* which are called within the application (main) thread.
+* The main thread runs the application.
 */
 #[embassy_executor::main]
 async fn main(_spawner: Spawner) {
@@ -40,8 +42,12 @@ async fn main(_spawner: Spawner) {
 
     set_panic_hook();
 
-    // Recommended logging, level steered by 'sdkconfig.defaults'. Guarantees C and Rust sides observe same logging.
-    esp_idf_svc::log::EspIdfLogger::initialize_default();
+    // Rust levels from 'RUST_LOG' (env.var.; compile time); C levels from 'sdkconfig.defaults'.
+    logging::init();
+
+    log::info!("Testing 1");
+    log::debug!("Testing 2");
+    log::trace!("Testing 3");
 
     let pps = Peripherals::take().unwrap();
 
@@ -72,6 +78,7 @@ async fn main(_spawner: Spawner) {
         freq,  // Note: API calls it "baud rate" but it really is the SCLK frequency (and bps = freq * 1s).
         None,   // no custom MAC address
         None,
+        &eth::EthConfiguration::default(),  // RX task: 4096 B stack, priority 15
         sys_loop
     ).unwrap();
 
@@ -112,7 +119,7 @@ fn fetch_test_page() -> anyhow::Result<u16> {
     };
 
     let config = HttpConfig {
-        crt_bundle_attach: Some(esp_idf_svc::sys::esp_crt_bundle_attach), // enabled https:
+        crt_bundle_attach: Some(esp_idf_svc::sys::esp_crt_bundle_attach), // enable https
         ..Default::default()
     };
 
@@ -120,7 +127,7 @@ fn fetch_test_page() -> anyhow::Result<u16> {
 
     connection.initiate_request(
         Method::Get,
-        "https://cloudflare.com",
+        "https://www.cloudflare.com",
         &[]
     )?;
 

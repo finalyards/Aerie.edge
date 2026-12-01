@@ -98,6 +98,12 @@ $ cargo build --release -vv
 
 ```
 $ cargo run --release -vv
+[...]
+I (492) demo_edge: Waiting for an IP address...
+I (11006) esp_netif_handlers: eth ip: 192.168.50.11, mask: 255.255.255.0, gw: 192.168.50.1
+I (11101) demo_edge: We're up! IP: 192.168.50.11
+I (11102) demo_edge: TEST: fetching a page...
+I (12608) demo_edge: Got it! HTTP status: 200
 ```
 
 

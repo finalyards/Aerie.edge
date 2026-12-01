@@ -8,9 +8,6 @@ components_esp32c6.lock
 # In case you would not use a global 'target' folder.
 target/
 
-# just a helper, nothing important
-.BUILD_ENV
-
 # The licenses are to be refined
 /LICENSE-APACHE*
 /LICENSE-BDFL.md

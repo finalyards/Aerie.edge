@@ -51,7 +51,7 @@ fn main() -> Result<()> {
     #[cfg(false)]
     {
         env::vars().for_each(|(a, b)| { eprintln!("{a}={b}"); });
-        process::exit(1);
+        core::process::exit(1);
     }
 
     ensure_no_sdkconfig();
@@ -59,9 +59,9 @@ fn main() -> Result<()> {
     // Create '.BUILD_ENV' that contains *some* env.variables. This is ONLY FOR MANUAL HELPING,
     // i.e. to see where the created snippet ends up.
     //
-    // (though now we use 'tmp/' so that a host side IDE can also study the generated file)
+    #[cfg(false)]
     {
-        const FN: &str = ".BUILD_ENV";
+        const FN: &str = "tmp/.BUILD_ENV";
 
         let out_dir = env::var("OUT_DIR").unwrap();
 

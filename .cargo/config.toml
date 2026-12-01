@@ -21,6 +21,11 @@ rustflags = [
 [env]
 MCU = "esp32c6"
 
+# Rust log levels, compiled in. A value in the shell takes precedence:
+#   $ RUST_LOG=info,demo_edge=debug cargo build --release
+#
+RUST_LOG = "info"
+
 # ESP-IDF releases, see -> https://github.com/espressif/esp-idf/releases
 #   - Versions supported by 'esp-idf-sys' -> https://github.com/esp-rs/esp-idf-svc/blob/6292a2f9a041c6f1370c66678f360c164aef93a3/.github/workflows/ci.yml#L30-L37
 #
@@ -44,6 +49,9 @@ CARGO_WORKSPACE_DIR = { value = "", relative = true }
 # The list of minimal components is maintained in:
 #   https://github.com/finalyards-org/esp-idf.embassy/blob/skinned/.cargo/config.toml
 #
+# In addition to those (the "skinned" list):
+#   - 'esp_{eth,netif,http_client}': needed for using TCP/IP
+#
 # 6.1.1
 ESP_IDF_COMPONENTS = """\
     main;\
@@ -56,8 +64,11 @@ ESP_IDF_COMPONENTS = """\
     esp_driver_twai;\
     esp_driver_gptimer;\
     esp_driver_pcnt;\
+    esp_eth;\
+    esp_http_client;\
+    esp_netif;\
     fatfs;\
     spiffs;\
     lwip;\
-    nvs_flash\
+    nvs_flash;\
 """
