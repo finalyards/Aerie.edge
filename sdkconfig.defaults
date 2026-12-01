@@ -63,6 +63,12 @@ CONFIG_LWIP_IPV6=n
 
 CONFIG_LWIP_CHECK_THREAD_SAFETY=y
 
+# TLS 1.3 only
+#   - TLS 1.2 has more legacy options. We don't really need those: this is _internal_ communications within a system.
+#
+#tbd. CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y
+#tbd. CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=n
+
 #---
 # Newlib / picolibc
 #

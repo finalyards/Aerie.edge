@@ -16,6 +16,8 @@ mod logging;
 mod panic_hook;
 use panic_hook::set_panic_hook;
 
+mod ws_test_client;
+
 use esp_idf_hal::{
     peripherals::Peripherals,
     spi::{self, SpiDriver, SpiDriverConfig},
@@ -29,6 +31,8 @@ use esp_idf_svc::{
 
 use embassy_time::{Duration, Timer};
 use esp_idf_hal::units::Hertz;
+
+use anyhow as _;
 
 /**
 * The entry point.
@@ -100,11 +104,14 @@ async fn main(_spawner: Spawner) {
         Timer::after(Duration::from_millis(100)).await;
     }
 
+    /***
     info!("TEST: fetching a page...");
     match fetch_test_page() {
         Ok(status) => info!("Got it! HTTP status: {}", status),
         Err(e) => error!("Failed with: {:?}", e),
-    }
+    }***/
+
+    let _ws = ws_test_client::run().await;     // keep the client alive
 
     // Keep things running.
     loop {
@@ -112,6 +119,7 @@ async fn main(_spawner: Spawner) {
     }
 }
 
+#[cfg(false)]
 fn fetch_test_page() -> anyhow::Result<u16> {
     use esp_idf_svc::http::{
         client::{Configuration as HttpConfig, EspHttpConnection},

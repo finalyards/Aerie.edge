@@ -77,6 +77,29 @@ Developed on:
 -->
 
 
+## Preparation
+
+### TLS credentials (once)
+
+The scenario for Edge is to be in touch with a central PC ("Mini") over a WSS (WS + TLS) connection.
+
+In development, your *host* acts as this WS server.
+
+To test the connection, Edge needs certificates to be created. 
+
+```
+% pki/pki.sh ca
+% pki/pki.sh server {host ip}
+% pki/pki.sh device edge-dev
+```
+
+Note! The `ca` creation needs to happen very rarely. **If you recreate the `ca`, all your previous keys and certs become obsolete**. In reality (production), you'd want one `ca` per customer installation.
+
+The keys and certs are created under `pki/out`. During the build, the particular device's key and cert is embedded into the binary.
+
+>Note: For production, a different setup will be needed, where the certificates are placed in a file system, not the binary itself.
+
+
 ## Steps
 
 ### Build
@@ -107,10 +130,75 @@ I (12608) demo_edge: Got it! HTTP status: 200
 ```
 
 
-## Test
+## Tests
 
+### Mutual TLS test against a server
 
-*tbd.*
+Your host OS (e.g. macOS) can stand in for the "Mini". 
+
+>**Safety note:** The script uses a virtual Python environment; it does not tamper with your main setup.
+
+#### 1. Host
+
+Get started:
+
+```
+% python3 -m venv /tmp/ws_venv
+% /tmp/ws_venv/bin/pip install 'websockets>=13'
+```
+
+Launch the server:
+
+```
+% /tmp/ws_venv/bin/python test_server/ws_echo.py --dir pki/out --port 8765
+2026-12-01 15:59:52,690 server listening on 0.0.0.0:8765
+2026-12-01 15:59:52,690 listening on wss://0.0.0.0:8765 (mTLS)	
+```
+
+(leave it running...)
+
+#### 2. VM
+
+Launch the Edge device, with information about the server.
+
+```
+$ WS_URL=wss://192.168.1.105:8765 EDGE_DEVICE_ID=edge-dev cargo run --release
+```
+
+> Note: Multiple key/cert pairs (for multiple edge devices) can be kept in `pki/out`. Use the same string as in the beginning, when creating the certs.
+
+#### Expected
+
+On the VM:
+
+```
+[...]
+I (11673) demo_edge::ws_test_client: wss: connected
+I (11693) demo_edge::ws_test_client: wss: sent: "hello from Edge"
+I (11730) demo_edge::ws_test_client: wss: received: "hello from Edge"
+```
+
+On the host:
+
+```
+[...]
+2026-12-01 19:51:09,767 edge2-dev @ 192.168.1.200 -> 'hello from Edge'
+```
+
+## Summary
+
+We now have:
+
+- ESP32-C6 with wired Ethernet connection
+- ..using wss (WS + TLS)
+
+This is a building block for a commercial grade Zigbee proxy.
+
+Remaining:
+
+- [ ] Zigbee inclusion
+- [ ] message format (defined by `Demo.mini` project)
+- [ ] practical field tests! 😄
 
 ## References
 

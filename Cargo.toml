@@ -1,6 +1,6 @@
 [package]
 name = "demo_edge"
-version = "0.0.2"
+version = "0.0.3"
 edition = "2024"
 rust-version = "1.99"
 publish = false
@@ -12,9 +12,8 @@ license-file = "LICENSE.md"
 #   When changing versions, run 'cargo clean --release -p esp-idf-sys' for them to take hold.
 
 # https://components.espressif.com/components/espressif/w5500/versions/2.0.1/versions
-#
-[[package.metadata.esp-idf-sys.extra_components]]
 #   2.0.x is NOT YET SUPPORTED by 'esp-idf-svc' (as of 30-Nov-26; 'main'). Use 1.0.x.
+[[package.metadata.esp-idf-sys.extra_components]]
 #remote_component = { name = "espressif/w5500", version = "2.0.1" }
 remote_component = { name = "espressif/w5500", version = "1.0.1" }
 
