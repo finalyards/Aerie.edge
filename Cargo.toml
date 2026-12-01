@@ -12,10 +12,8 @@ license-file = "LICENSE.md"
 #   When changing versions, run 'cargo clean --release -p esp-idf-sys' for them to take hold.
 
 # https://components.espressif.com/components/espressif/w5500/versions/2.0.1/versions
-#   2.0.x is NOT YET SUPPORTED by 'esp-idf-svc' (as of 30-Nov-26; 'main'). Use 1.0.x.
 [[package.metadata.esp-idf-sys.extra_components]]
-#remote_component = { name = "espressif/w5500", version = "2.0.1" }
-remote_component = { name = "espressif/w5500", version = "1.0.1" }
+remote_component = { name = "espressif/w5500", version = "2.0.1" }
 
 # https://components.espressif.com/components/espressif/esp_websocket_client
 [[package.metadata.esp-idf-sys.extra_components]]
@@ -57,13 +55,10 @@ debug = true
 strip = false
 opt-level = "s"
 
-#? [[bin]]
-#? name = "den_edge"
-#? required-features = []
-
 # Take latest/specific git versions.
 #
-#|[patch.crates-io]
-#|esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf" } #, rev = "..."
-#|esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf" }
-#|esp-idf-sys = { git = "https://github.com/esp-rs/esp-idf" }
+# commit 7472157: support for 'espressif/w5500' component 2.x
+[patch.crates-io]
+esp-idf-hal = { git = "https://github.com/esp-rs/esp-idf", rev = "7472157" }
+esp-idf-svc = { git = "https://github.com/esp-rs/esp-idf", rev = "7472157" }
+esp-idf-sys = { git = "https://github.com/esp-rs/esp-idf", rev = "7472157" }
