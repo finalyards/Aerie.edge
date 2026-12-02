@@ -1,10 +1,9 @@
 /*
-* wss connection test, with mutual TLS (Stage 1).
+* wss connection test
 *
-* - 'WS_URL' (compile time env.var.) tells the server, e.g. "wss://192.168.1.100:8765".
-* - Server is verified against our own CA (no public CA bundle).
-* - Edge authenticates with its device certificate + key (from 'pki/out/devices/{EDGE_DEVICE_ID}.*';
-*   'build.rs' places NUL-terminated copies in 'tmp/certs/').
+* - Server is verified against our own test CA ('test/ca.crt'; no public CA bundle).
+* - Edge authenticates with the test device certificate + key ('test/dev.{crt,key}').
+* - The PEM files are embedded at compile time; NUL is appended as required by ESP-IDF API.
 */
 use embassy_time::{Duration, Instant, Timer};
 use esp_idf_svc::{
@@ -18,13 +17,20 @@ use esp_idf_svc::{
 use log::{debug, error, info, warn};
 use core::time::Duration as CoreDuration;
 
-// Evaluated at compile time; a missing NUL would be a build error.
-//
-// Note: Cannot directly 'include_bytes!' from a path that includes the 'EDGE_DEVICE_ID' in it.
-//
-const CA_CERT: X509<'static> = X509::pem_until_nul(include_bytes!("../tmp/certs/ca.crt"));
-const DEVICE_CERT: X509<'static> = X509::pem_until_nul(include_bytes!("../tmp/certs/device.crt"));
-const DEVICE_KEY: X509<'static> = X509::pem_until_nul(include_bytes!("../tmp/certs/device.key"));
+/// Include a crt|key file, appending a '\0' to it. Create a PEM out of that. :)
+///
+/// @note Needs 'main.rs' to have '#![feature(concat_bytes)]'.
+macro_rules! include_pem {
+    ($path:expr) => {{
+        esp_idf_svc::tls::X509::pem_until_nul(
+            concat_bytes!( include_bytes!($path), b"\0" )
+        )
+    }};
+}
+
+const CA_CERT: X509<'static> = include_pem!("../test/ca.crt");
+const DEVICE_CERT: X509<'static> = include_pem!("../test/dev.crt");
+const DEVICE_KEY: X509<'static> = include_pem!("../test/dev.key");
 
 /// Connect, send one text message, and keep the client (returned) so the connection stays up.
 pub async fn run(url: &str) -> EspWebSocketClient<'static> {

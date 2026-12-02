@@ -93,66 +93,6 @@ fn main() -> Result<()> {
         println!("cargo::warning=Created snippet: {fn_}");
     }
 
-    // NOTE!!: FOR NOW, we just take 'pki/test/dev.{crt,key}' and run with those.
-    //
-    //      This section became a hack. "Good enough for now", to carry on development using
-    //      only the one (fixed) set of auth in 'pki/test'. EVENTUALLY, a provisioning system
-    //      is needed where:
-    //          - binary and identity are kept apart
-    //          - keys+certs etc. go in NVS as (encrypted; write-only from outside) key-value pairs
-    //
-    //---
-    // TLS credentials: 'pki/out/...' -> 'tmp/certs/...'
-    //
-    // ESP-IDF's C API needs PEM data to be NUL-terminated ('X509::pem_until_nul'). 'include_bytes!'
-    // does not add one, so we place NUL-terminated copies in 'tmp/'.
-    //
-    // Note: the device key gets embedded in the firmware. Fine for development; production
-    //      devices will get theirs provisioned (Stage 3).
-    {
-        #[cfg(false)]
-        let pairs = {
-            let device_id = env::var("EDGE_DEVICE_ID").unwrap_or_else(|_| {
-                println!("cargo::warning=🛑Please define 'EDGE_DEVICE_ID' env.var.");
-                std::process::exit(1);
-            });
-            println!("cargo::rerun-if-env-changed=EDGE_DEVICE_ID");
-
-            [
-                ("pki/out/ca.crt".to_string(), "tmp/certs/ca.crt"),
-                (format!("pki/out/devices/{device_id}.crt"), "tmp/certs/device.crt"),
-                (format!("pki/out/devices/{device_id}.key"), "tmp/certs/device.key"),
-            ]
-        };
-
-        let pairs = [
-            ("pki/test/ca.crt".to_string(), "tmp/certs/ca.crt"),
-            ("pki/test/dev.crt".to_string(), "tmp/certs/device.crt"),
-            ("pki/test/dev.key".to_string(), "tmp/certs/device.key"),
-        ];
-
-        fs::create_dir_all("tmp/certs")?;
-        for (from, to) in &pairs {
-            println!("cargo::rerun-if-changed={from}");
-
-            let mut pem = fs::read(from).unwrap();
-                /*** .with_context(|| format!(
-                    "Missing '{from}'. Create the credentials with:\n\
-                    \tpki/pki.sh ca\n\
-                    \tpki/pki.sh device {device_id}\n"
-                ))?; ***/
-
-            ensure!(pem.starts_with(b"-----BEGIN "), "'{from}' is not PEM");
-            ensure!(!pem.contains(&0), "'{from}' contains a NUL byte");
-            pem.push(0);
-            fs::write(to, pem).with_context(|| format!("Unable to write {to}"))?;
-            {
-                use std::os::unix::fs::PermissionsExt;
-                fs::set_permissions(to, fs::Permissions::from_mode(0o600))?;   // the key, at least, is private
-            }
-        }
-    }
-
     // What files should trigger a new 'build.rs' run, if they change?
     //
     // Cargo note: 'build.rs' is _not_ executed for every build. It does not (need to) run e.g. if the sources change

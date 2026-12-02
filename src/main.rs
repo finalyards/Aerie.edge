@@ -1,3 +1,5 @@
+#![feature(concat_bytes)]
+
 use embassy_executor::Spawner;
 
 use esp_idf_svc::{
@@ -35,7 +37,7 @@ use esp_idf_hal::units::Hertz;
 use anyhow as _;
 
 // Note: Keep it an 'Option' - allows mere building to proceed.
-const WS_URL: Option<&str> = option_env!("WS_URL");
+const WS_URL: &str = include!("../tmp/server.url");    // "wss://{ip}:5678"
 
 /**
 * The entry point.
@@ -107,41 +109,13 @@ async fn main(_spawner: Spawner) {
         Timer::after(Duration::from_millis(100)).await;
     }
 
-    if let Some(ws_url) = WS_URL {
-        let _ws = ws_test_client::run(ws_url) .await;
+    // WSS testign
+    {
+        let _ws = ws_test_client::run(WS_URL) .await;
 
         // Keep things running.
         loop {
             Timer::after(Duration::from_secs(99)).await;
         }
-    } else {
-        info!("No 'WS_URL' env.var. provided; skipped testing.")
     }
-}
-
-#[cfg(false)] //r
-fn fetch_test_page() -> anyhow::Result<u16> {
-    use esp_idf_svc::http::{
-        client::{Configuration as HttpConfig, EspHttpConnection},
-        Method,
-    };
-
-    let config = HttpConfig {
-        crt_bundle_attach: Some(esp_idf_svc::sys::esp_crt_bundle_attach), // enable https
-        ..Default::default()
-    };
-
-    let mut connection = EspHttpConnection::new(&config)?;
-
-    connection.initiate_request(
-        Method::Get,
-        "https://www.abc.com",
-        &[]
-    )?;
-
-    // Connection has moved to response state.
-    let () = connection.initiate_response()?;
-    let status = connection.status();
-
-    Ok(status)
 }

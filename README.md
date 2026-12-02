@@ -1,8 +1,5 @@
 # Demo.edge
 
-<!-- tbd. image of the physical end product
--->
-
 ![](.images/board.jpg)
 
 ```
@@ -16,19 +13,18 @@
 Physical product that:
 
 - is responsible (coordinator) for a single Zigbee network
-- calls out to an outside device ("Demo.mini"), establishing a WebSocket (WS) connection
+- calls out to an outside device ("Mini"), establishing a WebSocket (WS) connection
 
 	- Physical means for this is wired Ethernet.
-
-The "Edge" works as a "whisker" for the `Demo.Mini`, possibly as one of many such devices.
+	- In development, your host acts as this counterpart (see: Testing).
 
 This repo covers:
 
 - firmware for the said system
 - wiring for the ESP32-C6 + W5500
-- hardware component choices; alternatives
+	- hardware component choices; alternatives
 
-Essentially, this is a *product* repo that brings multiple threads together.
+Essentially, this is a **product repo** that brings multiple technical aspects together.
 
 
 ## Requirements
@@ -36,31 +32,57 @@ Essentially, this is a *product* repo that brings multiple threads together.
 ### Hardware
 
 - A devkit, e.g. [ESP32-C6-DevKitM-1](https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c6/esp32-c6-devkitm-1/user_guide.html)
-
-- A W5500 board (PoE or without), e.g.
+- A W5500 board, e.g.
 
 	- [Platypus PP-W5500-POE](https://us-platypus.com/56/?idx=45) (Platypus)
 
 	<!-- #later
 	- [Adafruit Wiz5500 breakout board](https://thepihut.com/products/adafruit-wiz5500-ethernet-co-processor-breakout-board) (The Pi Hut)
 	-->
+- Some protoboard, wire, soldering tin & iron.
 
-- Some breadboard, wire, soldering tin & iron.
 
 ### Software
 
-Safest way to develop any software is in a sandbox. The author has prepared [EdgeVM](https://github.com/finalyards/EdgeVM) (its `edge-vm` and `docker-vm` folders, in particular) as a means to:
+Safest way to develop any software is in a sandbox. The author has prepared [EdgeVM](https://github.com/finalyards/EdgeVM) (its `edge-vm` folder, in particular) as a means to:
 
-- develop this, and other similar ones (ESP-IDF, Rust)
-- use Docker without installing it on a host
+- develop this, and other similar projects (ESP-IDF, Rust)
+- have an AI sandbox so you don't need to trust the agent harness's safety measures
+- with code sharing to your host environment (e.g. macOS); allowing use of a host-side IDE, git etc.
 
->If you instead choose to develop natively, study the `edge-vm/project.yaml` in the EdgeVM repo to find out what tools are needed, and how to set them up.
+If you instead choose to develop natively, study `edge-vm/project.yaml` in the EdgeVM repo to find out what tools are needed, and how to set them up.
 
 ### Networking
 
 Connect an Ethernet cable to the Edge device, with:
 
-- access to the outside Internet (`cloudflare.com` is pinged)
+- access to the same network where your host (development account) is. We'll use your host as a test server.
+
+### Testing
+
+To reach your host, two things need to be done.
+
+#### 1. Create a host-specific certificate
+
+```
+% tools/prep-host.sh
+Host IP: 192.168.1.105  Use it? [Y/n/<other IP>] 
+✅ tmp/certs/server.{crt,key}  (SAN: IP:192.168.1.105)
+✅ tmp/server.url  (wss://192.168.1.105:5678)
+```
+
+#### 2. Virtual Python environment
+
+We'll run a Web Socket service on the host. To not disturb your existing Python setup, a virtual environment is created.
+
+```
+% python3 -m venv /tmp/ws_venv
+% /tmp/ws_venv/bin/pip install 'websockets>=13'
+```
+
+>The name `ws_venv` is fully yours to decide. Once you are done with the tests, you can remove the environment by removing its `/tmp/ws_venv` folder.
+
+Later, we'll use this for running the test service.
 
 
 <!-- tbd.
@@ -77,30 +99,6 @@ Developed on:
 -->
 
 
-<!-- #hidden: NOT needed, now that `pki/test` carries pre-made stuff
-## Preparation
-
-### TLS credentials (once)
-
-The scenario for Edge is to be in touch with a central PC ("Mini") over a WSS (WS + TLS) connection.
-
-In development, your *host* acts as this WS server.
-
-To test the connection, Edge needs certificates to be created. 
-
-```
-% pki/pki.sh ca
-% pki/pki.sh server {host ip}
-% pki/pki.sh device edge-dev
-```
-
-Note! The `ca` creation needs to happen very rarely. **If you recreate the `ca`, all your previous keys and certs become obsolete**. In reality (production), you'd want one `ca` per customer installation.
-
-The keys and certs are created under `pki/out`. During the build, the particular device's key and cert is embedded into the binary.
-
->Note: For production, a different setup will be needed, where the certificates are placed in a file system, not the binary itself.
--->
-
 ## Steps
 
 ### Build
@@ -109,67 +107,27 @@ The keys and certs are created under `pki/out`. During the build, the particular
 $ cargo build --release -vv
 ```
 
->The `-vv` helps to follow progress, when `esp-idf-sys` downloads gigabytes of tools to your `~/.espressif` folder.
->
->```
->$ du -h -d1 ~/.espressif
->[...]
->4.3G	/home/lima/.espressif
->```
-
-
-### Run
-
-```
-$ cargo run --release -vv
-[...]
-I (492) demo_edge: Waiting for an IP address...
-I (11006) esp_netif_handlers: eth ip: 192.168.50.11, mask: 255.255.255.0, gw: 192.168.50.1
-I (11101) demo_edge: We're up! IP: 192.168.50.11
-[...]
-```
-
+>Note: The `-vv` helps to follow progress, when `esp-idf-sys` downloads gigabytes of tools to your `~/.espressif` folder.
 
 ## Tests
 
-### Mutual TLS test against a server
+### Running - TLS test against a server
 
-Your host OS (e.g. macOS) can stand in for the "Mini". 
-
->**Safety note:** The script uses a virtual Python environment; it does not tamper with your main setup.
-
-<p />
-
-❗️**NOTE:** The `pki/test/server.{crt,key}` are done with `192.168.1.105` as the host's URL. You won't be able to use other host at the moment.
-
-#### 1. Host
-
-Get started:
+Launch a WSS (WS+TLS) server:
 
 ```
-% python3 -m venv /tmp/ws_venv
-% /tmp/ws_venv/bin/pip install 'websockets>=13'
+% /tmp/ws_venv/bin/python test_server/ws_echo.py
+2026-12-01 15:59:52,690 server listening on 0.0.0.0:5678
+2026-12-01 15:59:52,690 listening on wss://0.0.0.0:5678 (mTLS)	
 ```
 
-Launch the server:
+Leave it running...
+
+Launch the Edge device:
 
 ```
-% /tmp/ws_venv/bin/python test_server/ws_echo.py --dir pki/test --port 8765
-2026-12-01 15:59:52,690 server listening on 0.0.0.0:8765
-2026-12-01 15:59:52,690 listening on wss://0.0.0.0:8765 (mTLS)	
+$ cargo run --release
 ```
-
-(leave it running...)
-
-#### 2. VM
-
-Launch the Edge device, with information about the server.
-
-```
-$ WS_URL=wss://192.168.1.105:8765 cargo run --release
-```
-
-> Note: Multiple key/cert pairs (for multiple edge devices) can be kept in `pki/out`. Use the same string as in the beginning, when creating the certs.
 
 #### Expected
 
@@ -193,7 +151,8 @@ On the host:
 
 We now have:
 
-- ESP32-C6 with wired Ethernet connection
+- ESP32-C6 
+- ..with wired Ethernet connection
 - ..using wss (WS + TLS)
 
 This is a building block for a commercial grade Zigbee proxy.
