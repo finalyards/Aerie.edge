@@ -6,7 +6,9 @@
 #   Keep this aligned with '{project folder}/Cargo.toml':
 #   <<
 #     [[package.metadata.esp-idf-sys.extra_components]]
-#     remote_component = { name = "espressif/w5500", version = "1.0.1" }
+#     remote_component = { name = "espressif/w5500", version = "2.0.1" }
+#
+#     [[package.metadata.esp-idf-sys.extra_components]]
 #     remote_component = { name = "espressif/esp_websocket_client", version = "1.8.0" }
 #   <<
 #
@@ -18,6 +20,6 @@ targets:
   - esp32c6
 
 dependencies:
-  espressif/w5500: "1.0.1"
+  espressif/w5500: "2.0.1"
   espressif/esp_websocket_client: "1.8.0"
   idf: ">=6.1.1"
