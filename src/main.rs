@@ -35,6 +35,7 @@ use embassy_time::{Duration, Timer};
 use esp_idf_hal::units::Hertz;
 
 use anyhow as _;
+use ezb_node as _;  // tbd.
 
 // Note: Keep it an 'Option' - allows mere building to proceed.
 const WS_URL: &str = include!("../tmp/server.url");    // "wss://{ip}:5678"

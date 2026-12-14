@@ -3,20 +3,19 @@
 ![](.images/board.jpg)
 
 ```
-                     .-------------------------------.
-(Edge.Mini)---{PoE}---- W5500 board                  |
-                     |     `--{SPI}-- ESP32C6-devkit |
-                     `-------------------------------´
-                                       `- - {Zigbee network}
+                 .-------------------------------.
+(Mini)---{PoE}---- W5500 board                   |
+                 |     `--{SPI}-- ESP32C6-devkit ---- {Zigbee network}
+                 `-------------------------------´
 ```
 
 Physical product that:
 
 - is responsible (coordinator) for a single Zigbee network
-- calls out to an outside device ("Mini"), establishing a WebSocket (WS) connection
+- calls out to an outside device ("Mini"), establishing a WebSocket + TLS (WSS) connection
 
 	- Physical means for this is wired Ethernet.
-	- In development, your host acts as this counterpart (see: Testing).
+	- In development, your host acts as this counterpart (see Testing).
 
 This repo covers:
 
@@ -47,10 +46,11 @@ Essentially, this is a **product repo** that brings multiple technical aspects t
 Safest way to develop any software is in a sandbox. The author has prepared [EdgeVM](https://github.com/finalyards/EdgeVM) (its `edge-vm` folder, in particular) as a means to:
 
 - develop this, and other similar projects (ESP-IDF, Rust)
-- have an AI sandbox so you don't need to trust the agent harness's safety measures
-- with code sharing to your host environment (e.g. macOS); allowing use of a host-side IDE, git etc.
+- ..with an AI agent
+- ..with code sharing to your host environment (e.g. macOS)
+	- ..allowing use of a host-side IDE, git etc.
 
-If you instead choose to develop natively, study `edge-vm/project.yaml` in the EdgeVM repo to find out what tools are needed, and how to set them up.
+>If you instead choose to develop natively, study `edge-vm/project.yaml` in the EdgeVM repo to find out what tools are needed, and how to set them up.
 
 ### Networking
 
@@ -76,11 +76,11 @@ Host IP: 192.168.1.105  Use it? [Y/n/<other IP>]
 We'll run a Web Socket service on the host. To not disturb your existing Python setup, a virtual environment is created.
 
 ```
-% python3 -m venv /tmp/ws_venv
-% /tmp/ws_venv/bin/pip install 'websockets>=13'
+% python3 -m venv /tmp/xyz_venv
+% /tmp/xyz_venv/bin/pip install 'websockets>=13'
 ```
 
->The name `ws_venv` is fully yours to decide. Once you are done with the tests, you can remove the environment by removing its `/tmp/ws_venv` folder.
+>The path is fully yours to decide. Once you are done with the tests, you can remove the environment by removing it.
 
 Later, we'll use this for running the test service.
 
@@ -116,7 +116,7 @@ $ cargo build --release -vv
 Launch a WSS (WS+TLS) server:
 
 ```
-% /tmp/ws_venv/bin/python test_server/ws_echo.py
+% /tmp/xyz_venv/bin/python test_server/ws_echo.py
 2026-12-01 15:59:52,690 server listening on 0.0.0.0:5678
 2026-12-01 15:59:52,690 listening on wss://0.0.0.0:5678 (mTLS)	
 ```

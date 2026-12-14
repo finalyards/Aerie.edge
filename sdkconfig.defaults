@@ -19,12 +19,10 @@ CONFIG_ESP_SYSTEM_EVENT_TASK_STACK_SIZE=8192
 #CONFIG_ESP_TIMER_TASK_STACK_SIZE=4096
 CONFIG_PTHREAD_TASK_STACK_SIZE_DEFAULT=8192
 
-# 1 ms granularity for (FreeRTOS) thread sleeps (10 ms by default). Vital for Zigbee to be reactive.
+# 1 ms granularity for (FreeRTOS) thread sleeps (10 ms by default).
+# This is likely vital, for having 'esp-zigbee-lib' respond in a timely manner.
 CONFIG_FREERTOS_HZ=1000
 
-# Backtracing method (C and Rust panics). Frame pointers: small cost (s0 reserved), works with
-# 'esp_backtrace_print'. Rust already uses '-C force-frame-pointers' ('.cargo/config.toml').
-#
 # Note: Do not use 'CONFIG_ESP_SYSTEM_USE_EH_FRAME=y' (DWARF unwind tables); costs ~180 KB
 CONFIG_ESP_SYSTEM_USE_FRAME_POINTER=y
 
@@ -37,12 +35,19 @@ CONFIG_ESP_SYSTEM_PANIC_PRINT_HALT=y
 # Maximum: keep logs up to this level (including) in the binary. VERBOSE allows adjusting to any log level.
 #
 CONFIG_LOG_DEFAULT_LEVEL_INFO=y
-CONFIG_LOG_MAXIMUM_LEVEL_DEBUG=y
-#CONFIG_LOG_MAXIMUM_LEVEL_VERBOSE=y
+CONFIG_LOG_MAXIMUM_LEVEL_VERBOSE=y
+
+#---
+# From esp-rs/esp-idf/sdkconfig.defaults[.nimble]
+#   -> https://github.com/esp-rs/esp-idf/blob/master/sdkconfig.defaults.nimble
+#
 
 # Suppress deprecation warnings for legacy drivers still included in bindings
 CONFIG_I2C_SUPPRESS_DEPRECATE_WARN=y
 CONFIG_TWAI_SUPPRESS_DEPRECATE_WARN=y
+
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE=y
+CONFIG_MBEDTLS_CERTIFICATE_BUNDLE_DEFAULT_FULL=y
 
 #---
 # Zigbee ('esp-zigbee-lib' external component)
@@ -59,6 +64,20 @@ CONFIG_ZB_RADIO_NATIVE=y
 #CONFIG_ZB_DEBUG_MODE=y
 
 #---
+# Avoiding unnecessary code/compilation:
+#CONFIG_BT_ENABLED=n
+    # disabled by default
+#CONFIG_OPENTHREAD_ENABLED=n
+    # disabled by default
+
+# Was on by default (ESP-IDF 6.1)
+CONFIG_ESP_WIFI_REMOTE_ENABLED=n
+
+# Switch off coexistence support with Wifi
+CONFIG_ESP_COEX_SW_COEXIST_ENABLE=n
+
+# Cannot switch off WiFi, and adjacent components (e.g. 'wpa_supplicant'). Can, however, adjust sub-features of it.
+
 # TCP/IP:
 #   ”can save about 39 KB for firmware size and 2 KB RAM when the system is powered up and 7 KB RAM when the TCP/IP
 #   stack is running” (ESP-IDF Programming Guide)
@@ -102,17 +121,7 @@ CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
 #CONFIG_PARTITION_TABLE_CUSTOM=y
 
 #---
-# Wifi
-#
-# We don't use Wifi, but cannot disable it either (as of ESP-IDF 6.1.1): if a chip has Wifi hardware, Wifi is there
-# (it might still fall off in dead code elimination).
-#
-# We can disable some adjacent options, though.
-#
-CONFIG_ESP_WIFI_REMOTE_ENABLED=n
-
-#---
-# MBEDTLS
+# mbedTLS
 #
 # We only use:
 #   - wss: Embedded curves, P256
@@ -128,10 +137,10 @@ CONFIG_MBEDTLS_ECP_C=y
 #   <<
 #CONFIG_MBEDTLS_RSA_C=n
 
-# TLS 1.3 only
+# We _would_ only use TLS 1.3.
 #   - TLS 1.2 has more legacy options. We don't need them.
-#
-# NOTE: CANNOT currently (ESP-IDF 6.1.1) set TLS 1.2 individually off. It's driven by 'MBEDTLS_TLS_ENABLED'.
+#   - However, also in the 'test_server' side (Python) bare 1.3 (without 1.2) can not be enabled. It's always 1.2+1.3 (Dec'26).
+#   - Also in ESP-IDF, TLS 1.2 cannot be individually disabled. It's driven by 'MBEDTLS_TLS_ENABLED'.
 #
 CONFIG_MBEDTLS_SSL_PROTO_TLS1_3=y
 #CONFIG_MBEDTLS_SSL_PROTO_TLS1_2=n

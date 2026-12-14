@@ -11,7 +11,7 @@ license-file = "LICENSE.md"
 # NOTE:
 #   When changing versions, run 'cargo clean --release -p esp-idf-sys' for them to take hold.
 
-# https://components.espressif.com/components/espressif/w5500/versions/2.0.1/versions
+# https://components.espressif.com/components/espressif/w5500
 [[package.metadata.esp-idf-sys.extra_components]]
 remote_component = { name = "espressif/w5500", version = "2.0.1" }
 
@@ -20,25 +20,27 @@ remote_component = { name = "espressif/w5500", version = "2.0.1" }
 remote_component = { name = "espressif/esp_websocket_client", version = "1.8.0" }
 
 [dependencies]
-anyhow          = { version = "1.0.104", default-features = false }
+anyhow          = { version = "1.0", default-features = false }
 
 esp-idf-hal = { version = "0.48", default-features = false }
 esp-idf-svc = { version = "0.54", default-features = true, features = ["embassy-time-driver", "native", "critical-section"] }
 
 embassy-executor = { version = "0.10", features = ["executor-thread", "platform-std"] }
-embassy-time    = { version = "0.5.1", features = ["log"] }
+embassy-time    = { version = "0.5", features = ["log"] }
     # 'generic-queue-x' feature is NOT needed here. That queue is only used as a fallback when 'embassy-time'
     #   is run without 'embassy-executor' (e.g. on bare metal with raw interrupts).
 
 log = { version = "0.4" }
 
-#tbd. ezb_node = { path = "../ezb-node/api" }
+ezb-node = { path = "../ezb-node/api", features = ["coordinator", "dt_ias_cie"] }   # "remote_cl_power_config"
 
 [build-dependencies]
-anyhow          = { version = "1.0.104" }
+anyhow          = { version = "1.0" }
 embuild         = { version = "0.33", features = ["espidf"] }
 serde           = { version = "1.0", features = ["derive"] }
-toml            = { version = "1.1" }
+toml            = { version = "1.2" }
+
+ezb-node-config = { path = "../ezb-node/config" }
 
 [features]
 default = ["esp32c6-m1", "platypus_pp_w5500"]

@@ -14,8 +14,7 @@ alias r := run
 nightly := ""
 
 build:
-	cargo {{nightly}} build --release -vv \
-		--jobs 1
+	cargo {{nightly}} build --release -vv
 
 run:
 	cargo {{nightly}} run --release -vv

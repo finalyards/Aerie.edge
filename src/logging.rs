@@ -2,7 +2,7 @@
 * Logging setup, with separate levels for Rust and C (ESP-IDF) code.
 *
 * Rust:
-*   - 'RUST_LOG' env.var., read at COMPILE time (default in '.cargo/config.toml').
+*   - 'RUST_LOG' env.var., read at COMPILE time.
 *   - Syntax (subset of 'env_logger'): comma-separated items, each either 'level' (the default)
 *     or 'target=level'. Targets match by prefix on '::' boundaries; the longest match wins.
 *       e.g. "info,demo_edge=debug,esp_idf_svc::eth=trace"

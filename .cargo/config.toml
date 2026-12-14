@@ -24,7 +24,7 @@ MCU = "esp32c6"
 # Rust log levels, compiled in. A value in the shell takes precedence:
 #   $ RUST_LOG=info,demo_edge=debug cargo build --release
 #
-RUST_LOG = "info"
+#r RUST_LOG = "info"
 
 # ESP-IDF releases, see -> https://github.com/espressif/esp-idf/releases
 #   - Versions supported by 'esp-idf-sys' -> https://github.com/esp-rs/esp-idf-svc/blob/6292a2f9a041c6f1370c66678f360c164aef93a3/.github/workflows/ci.yml#L30-L37
@@ -37,13 +37,34 @@ ESP_IDF_TOOLS_INSTALL_DIR = "global"
   # "out":      '{cargo output}/espressif'
   # "global":   '~/.espressif'; needs 'ldproxy'
 
-# Need to use this if your 'target' has been placed elsewhere.
+# Needed if your 'target' has been placed elsewhere (e.g. a VM with `~/target`).
 CARGO_WORKSPACE_DIR = { value = "", relative = true }
   #
   # "[...] you have set 'CARGO_TARGET_DIR' and moved your target directory out of the crate root, then
   #   embuild is not able to locate the crate root. This will result in it among other things ignoring
   #   your local sdkconfig.defaults. In this case you must declare: [...]
   #     -> https://github.com/esp-rs/esp-idf-sys/blob/master/BUILD-OPTIONS.md#esp-idf-configuration
+
+# Suppress some 'esp-idf-sys' warnings:
+#   <<
+#       [esp-idf-sys 0.38.1] clang diag: /home/ubuntu/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/esp-idf-sys-0.38.1/src/include/esp-idf/bindings.h:383:5: warning: macro expansion producing 'defined' has undefined behavior [-Wexpansion-to-defined]
+#   <<
+BINDGEN_EXTRA_CLANG_ARGS="-Wno-expansion-to-defined"
+
+# Build with system-installed 'ninja'. 'esp-idf-sys' prefers Ninja but on 'aarch64' it is not enabled.
+#
+# Speed test:
+#       Ninja:    48s
+#       GNU make: 52s
+#
+#   - '~/.espressif' pre-warmed
+#   - 'cd raw; cargo clean; cargo build --release -vv'
+#   - as reported by the build itself (two runs, values within 1s):
+#
+# Steer 'ninja' parallelism.
+#
+ESP_IDF_CMAKE_GENERATOR="Ninja"
+CMAKE_BUILD_PARALLEL_LEVEL = "3"
 
 # ESP-IDF brings in quite a few components, by default.
 # The list of minimal components is maintained in:

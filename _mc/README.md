@@ -223,17 +223,3 @@ $ ln -s ~/.cache/mc/managed_components .
 >The `w5500` + `wiznet_common` are rather light (88k, 170k) but some components may be way larger.
 
 Together, these two links changed the author's `idf.py set-target esp32c6` (6.3s) and `menuconfig` launch from time-taking to light weight.
-
-
-<!-- #hidden
-### `idf.py reconfigure`
-
-If you "mess up", or e.g. edit the project files (within `_mc`), you can refresh the configuration seen by:
-
-```
-$ idf.py reconfigure
-```
-
-This was necessary in development.
--->
-
